@@ -1,0 +1,187 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 1807" width="1560" height="1807" font-family="Inter,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#64748b"/></marker></defs>
+<rect width="1560" height="1807" fill="#ffffff"/>
+<text x="40" y="52" font-size="26" font-weight="700" fill="#0f172a">The agentic delegation loop behind DEAD ZONE</text>
+<text x="40" y="78" font-size="14" fill="#475569">What the lead agent did at each step, and the exact lines of the prompt / AGENTS.md that stipulate it. Quotes are verbatim.</text>
+<rect x="40" y="98" width="14" height="14" rx="3" fill="#7c3aed"/><text x="60" y="110" font-size="12.5" fill="#334155">Human</text>
+<rect x="106.0" y="98" width="14" height="14" rx="3" fill="#2563eb"/><text x="126.0" y="110" font-size="12.5" fill="#334155">Lead agent</text>
+<rect x="208.0" y="98" width="14" height="14" rx="3" fill="#16a34a"/><text x="228.0" y="110" font-size="12.5" fill="#334155">Sub-agents (blank context)</text>
+<rect x="425.20000000000005" y="98" width="14" height="14" rx="3" fill="#ea580c"/><text x="445.20000000000005" y="110" font-size="12.5" fill="#334155">Verification</text>
+<rect x="561.6" y="97" width="64" height="17" rx="8" fill="#dbeafe"/><text x="593.6" y="109.5" font-size="10.5" font-weight="700" text-anchor="middle" fill="#1d4ed8">PROMPT</text>
+<rect x="637.6" y="97" width="86" height="17" rx="8" fill="#fef3c7"/><text x="680.6" y="109.5" font-size="10.5" font-weight="700" text-anchor="middle" fill="#92400e">AGENTS.md</text>
+<rect x="735.6" y="97" width="50" height="17" rx="8" fill="#ede9fe"/><text x="760.6" y="109.5" font-size="10.5" font-weight="700" text-anchor="middle" fill="#6d28d9">USER</text>
+<rect x="797.6" y="97" width="112" height="17" rx="8" fill="#e2e8f0"/><text x="853.6" y="109.5" font-size="10.5" font-weight="700" text-anchor="middle" fill="#334155">NOT IN PROMPT</text>
+<rect x="92" y="159.0" width="480" height="90" rx="10" fill="#f8fafc" stroke="#7c3aed" stroke-width="1.6"/>
+<rect x="92" y="159.0" width="7" height="90" rx="3" fill="#7c3aed"/>
+<text x="114" y="186.0" font-size="16" font-weight="700" fill="#0f172a">Human sets the rules</text>
+<text x="114" y="207.0" font-size="12.5" fill="#475569">One prompt + one AGENTS.md. The human writes no game</text>
+<text x="114" y="222.0" font-size="12.5" fill="#475569">code.</text>
+<path d="M572 204.0 H640" stroke="#cbd5e1" stroke-width="1.4" stroke-dasharray="4 4"/>
+<rect x="640" y="150.0" width="880" height="108" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.4"/>
+<rect x="654" y="163.0" width="64" height="16" rx="8" fill="#dbeafe"/><text x="686.0" y="174.5" font-size="10" font-weight="700" text-anchor="middle" fill="#1d4ed8">PROMPT</text>
+<text x="772" y="175.0" font-size="12.5" font-style="italic" fill="#0f172a">“Build the game in stages, one module at a time, and delegate independent modules to</text>
+<text x="772" y="191.0" font-size="12.5" font-style="italic" fill="#0f172a">subagents according to the delegation rules in AGENTS.md.”</text>
+<rect x="654" y="203.0" width="86" height="16" rx="8" fill="#fef3c7"/><text x="697.0" y="214.5" font-size="10" font-weight="700" text-anchor="middle" fill="#92400e">AGENTS.md</text>
+<text x="772" y="215.0" font-size="12.5" font-style="italic" fill="#0f172a">“You are the lead agent. You own the architecture, the integration and the final result.”</text>
+<line x1="654" y1="228.0" x2="1506" y2="228.0" stroke="#f1f5f9"/>
+<text x="654" y="242.0" font-size="11.5" fill="#15803d">EVIDENCE  ▸  prompt/initial-prompt.md  ·  AGENTS.md</text>
+<rect x="92" y="292.0" width="480" height="105" rx="10" fill="#f8fafc" stroke="#2563eb" stroke-width="1.6"/>
+<rect x="92" y="292.0" width="7" height="105" rx="3" fill="#2563eb"/>
+<text x="114" y="319.0" font-size="16" font-weight="700" fill="#0f172a">1  PLAN first</text>
+<text x="114" y="340.0" font-size="12.5" fill="#475569">Max 15 lines: architecture + interface of every module</text>
+<text x="114" y="355.0" font-size="12.5" fill="#475569">(names, params, returns). The plan becomes the contract</text>
+<text x="114" y="370.0" font-size="12.5" fill="#475569">for the briefs.</text>
+<path d="M572 344.5 H640" stroke="#cbd5e1" stroke-width="1.4" stroke-dasharray="4 4"/>
+<rect x="640" y="292.0" width="880" height="84" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.4"/>
+<rect x="654" y="305.0" width="64" height="16" rx="8" fill="#dbeafe"/><text x="686.0" y="316.5" font-size="10" font-weight="700" text-anchor="middle" fill="#1d4ed8">PROMPT</text>
+<text x="772" y="317.0" font-size="12.5" font-style="italic" fill="#0f172a">“First, write a short plan (max 15 lines) listing the architecture and the interface of</text>
+<text x="772" y="333.0" font-size="12.5" font-style="italic" fill="#0f172a">each module (function names, parameters, return values).”</text>
+<line x1="654" y1="346.0" x2="1506" y2="346.0" stroke="#f1f5f9"/>
+<text x="654" y="360.0" font-size="11.5" fill="#15803d">EVIDENCE  ▸  log #3: 11-point plan; audio and zombies already tagged "subagent A / B"</text>
+<rect x="92" y="444.5" width="480" height="105" rx="10" fill="#f8fafc" stroke="#2563eb" stroke-width="1.6"/>
+<rect x="92" y="444.5" width="7" height="105" rx="3" fill="#2563eb"/>
+<text x="114" y="471.5" font-size="16" font-weight="700" fill="#0f172a">2  SPLIT: delegate or keep?</text>
+<text x="114" y="492.5" font-size="12.5" fill="#475569">AGENTS.md has two lists, DELEGATE WHEN and DO NOT</text>
+<text x="114" y="507.5" font-size="12.5" fill="#475569">DELEGATE. Isolated module: delegate. Shared state or</text>
+<text x="114" y="522.5" font-size="12.5" fill="#475569">small fix: keep it.</text>
+<path d="M572 497.0 H640" stroke="#cbd5e1" stroke-width="1.4" stroke-dasharray="4 4"/>
+<rect x="640" y="431.0" width="880" height="132" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.4"/>
+<rect x="654" y="444.0" width="86" height="16" rx="8" fill="#fef3c7"/><text x="697.0" y="455.5" font-size="10" font-weight="700" text-anchor="middle" fill="#92400e">AGENTS.md</text>
+<text x="772" y="456.0" font-size="12.5" font-style="italic" fill="#0f172a">“A module has a clear interface and can be written without reading the rest (audio, HUD,</text>
+<text x="772" y="472.0" font-size="12.5" font-style="italic" fill="#0f172a">procedural textures, zombie AI).”</text>
+<rect x="654" y="484.0" width="86" height="16" rx="8" fill="#fef3c7"/><text x="697.0" y="495.5" font-size="10" font-weight="700" text-anchor="middle" fill="#92400e">AGENTS.md</text>
+<text x="772" y="496.0" font-size="12.5" font-style="italic" fill="#0f172a">“The core game loop, shared state, or anything touching several modules.”</text>
+<rect x="654" y="508.0" width="86" height="16" rx="8" fill="#fef3c7"/><text x="697.0" y="519.5" font-size="10" font-weight="700" text-anchor="middle" fill="#92400e">AGENTS.md</text>
+<text x="772" y="520.0" font-size="12.5" font-style="italic" fill="#0f172a">“Small fixes (under ~30 lines): do them yourself.”</text>
+<line x1="654" y1="533.0" x2="1506" y2="533.0" stroke="#f1f5f9"/>
+<text x="654" y="547.0" font-size="11.5" fill="#15803d">EVIDENCE  ▸  log #102: heals/ammo pickups kept by the lead (touch player, weapon, HUD); graphics delegated</text>
+<rect x="92" y="602.5" width="480" height="105" rx="10" fill="#f8fafc" stroke="#2563eb" stroke-width="1.6"/>
+<rect x="92" y="602.5" width="7" height="105" rx="3" fill="#2563eb"/>
+<text x="114" y="629.5" font-size="16" font-weight="700" fill="#0f172a">3  BRIEF + FAN-OUT</text>
+<text x="114" y="650.5" font-size="12.5" fill="#475569">delegate_task(tasks=[...]): goal + context with exact</text>
+<text x="114" y="665.5" font-size="12.5" fill="#475569">interface, file path, hard rules and a definition of</text>
+<text x="114" y="680.5" font-size="12.5" fill="#475569">done.</text>
+<path d="M572 655.0 H640" stroke="#cbd5e1" stroke-width="1.4" stroke-dasharray="4 4"/>
+<rect x="640" y="597.0" width="880" height="116" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.4"/>
+<rect x="654" y="610.0" width="86" height="16" rx="8" fill="#fef3c7"/><text x="697.0" y="621.5" font-size="10" font-weight="700" text-anchor="middle" fill="#92400e">AGENTS.md</text>
+<text x="772" y="622.0" font-size="12.5" font-style="italic" fill="#0f172a">“Subagents start with a blank conversation: they know NOTHING of this chat.”</text>
+<rect x="654" y="634.0" width="86" height="16" rx="8" fill="#fef3c7"/><text x="697.0" y="645.5" font-size="10" font-weight="700" text-anchor="middle" fill="#92400e">AGENTS.md</text>
+<text x="772" y="646.0" font-size="12.5" font-style="italic" fill="#0f172a">“One subagent = one file or one section. Never let two edit the same file.”</text>
+<rect x="654" y="658.0" width="86" height="16" rx="8" fill="#fef3c7"/><text x="697.0" y="669.5" font-size="10" font-weight="700" text-anchor="middle" fill="#92400e">AGENTS.md</text>
+<text x="772" y="670.0" font-size="12.5" font-style="italic" fill="#0f172a">“Independent tasks: pass them together as tasks=[...] (parallel).”</text>
+<line x1="654" y1="683.0" x2="1506" y2="683.0" stroke="#f1f5f9"/>
+<text x="654" y="697.0" font-size="11.5" fill="#15803d">EVIDENCE  ▸  3 delegate_task calls = 4 sub-agents (#3 audio + zombies in parallel, #102 graphics, #201 detail)</text>
+<rect x="92" y="755.5" width="480" height="105" rx="10" fill="#f8fafc" stroke="#16a34a" stroke-width="1.6"/>
+<rect x="92" y="755.5" width="7" height="105" rx="3" fill="#16a34a"/>
+<text x="114" y="782.5" font-size="16" font-weight="700" fill="#0f172a">4  SUB-AGENTS work in isolation</text>
+<text x="114" y="803.5" font-size="12.5" fill="#475569">Each writes its own parts/*.js, runs node --check,</text>
+<text x="114" y="818.5" font-size="12.5" fill="#475569">smoke-tests with a stubbed THREE, returns a structured</text>
+<text x="114" y="833.5" font-size="12.5" fill="#475569">report.</text>
+<path d="M572 808.0 H640" stroke="#cbd5e1" stroke-width="1.4" stroke-dasharray="4 4"/>
+<rect x="640" y="747.0" width="880" height="122" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.4"/>
+<rect x="654" y="760.0" width="86" height="16" rx="8" fill="#fef3c7"/><text x="697.0" y="771.5" font-size="10" font-weight="700" text-anchor="middle" fill="#92400e">AGENTS.md</text>
+<text x="772" y="772.0" font-size="12.5" font-style="italic" fill="#0f172a">“Ask for a short structured report: what changed, what was tested, open issues.”</text>
+<rect x="654" y="784.0" width="86" height="16" rx="8" fill="#fef3c7"/><text x="697.0" y="795.5" font-size="10" font-weight="700" text-anchor="middle" fill="#92400e">AGENTS.md</text>
+<text x="772" y="796.0" font-size="12.5" font-style="italic" fill="#0f172a">“They cannot ask me questions, use memory, or delegate further, so the brief must be</text>
+<text x="772" y="812.0" font-size="12.5" font-style="italic" fill="#0f172a">complete.”</text>
+<line x1="654" y1="825.0" x2="1506" y2="825.0" stroke="#f1f5f9"/>
+<text x="654" y="839.0" font-size="11.5" fill="#15803d">EVIDENCE  ▸  4 of 4 completed on the first try: audio 89 s, zombies 89 s, detail 138 s, graphics 374 s (same</text>
+<text x="654" y="853.0" font-size="11.5" fill="#15803d">local model)</text>
+<rect x="92" y="903.0" width="480" height="105" rx="10" fill="#f8fafc" stroke="#2563eb" stroke-width="1.6"/>
+<rect x="92" y="903.0" width="7" height="105" rx="3" fill="#2563eb"/>
+<text x="114" y="930.0" font-size="16" font-weight="700" fill="#0f172a">5  INTEGRATE</text>
+<text x="114" y="951.0" font-size="12.5" fill="#475569">An async "batch complete" event arrives. The lead pastes</text>
+<text x="114" y="966.0" font-size="12.5" fill="#475569">the module into index.html, wires enhance() / update()</text>
+<text x="114" y="981.0" font-size="12.5" fill="#475569">into the loop, fixes mismatches.</text>
+<path d="M572 955.5 H640" stroke="#cbd5e1" stroke-width="1.4" stroke-dasharray="4 4"/>
+<rect x="640" y="903.0" width="880" height="98" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.4"/>
+<rect x="654" y="916.0" width="86" height="16" rx="8" fill="#fef3c7"/><text x="697.0" y="927.5" font-size="10" font-weight="700" text-anchor="middle" fill="#92400e">AGENTS.md</text>
+<text x="772" y="928.0" font-size="12.5" font-style="italic" fill="#0f172a">“Integrate the pieces yourself, fix interface mismatches, then re-test the whole game</text>
+<text x="772" y="944.0" font-size="12.5" font-style="italic" fill="#0f172a">before the next step.”</text>
+<line x1="654" y1="957.0" x2="1506" y2="957.0" stroke="#f1f5f9"/>
+<text x="654" y="971.0" font-size="11.5" fill="#15803d">EVIDENCE  ▸  log #56: 4 integration fixes after the first assembly (missing body ref, growls never fired,</text>
+<text x="654" y="985.0" font-size="11.5" fill="#15803d">colorSpace, uncaught pointer-lock rejection)</text>
+<rect x="92" y="1043.5" width="480" height="105" rx="10" fill="#f8fafc" stroke="#ea580c" stroke-width="1.6"/>
+<rect x="92" y="1043.5" width="7" height="105" rx="3" fill="#ea580c"/>
+<text x="114" y="1070.5" font-size="16" font-weight="700" fill="#0f172a">6  VERIFY: never trust the report</text>
+<text x="114" y="1091.5" font-size="12.5" fill="#475569">Headless Chrome: load, simulate frames, drive state via</text>
+<text x="114" y="1106.5" font-size="12.5" fill="#475569">a ?debug hook, read the console, analyse screenshots</text>
+<text x="114" y="1121.5" font-size="12.5" fill="#475569">with a vision tool.</text>
+<path d="M572 1096.0 H640" stroke="#cbd5e1" stroke-width="1.4" stroke-dasharray="4 4"/>
+<rect x="640" y="1042.0" width="880" height="108" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.4"/>
+<rect x="654" y="1055.0" width="64" height="16" rx="8" fill="#dbeafe"/><text x="686.0" y="1066.5" font-size="10" font-weight="700" text-anchor="middle" fill="#1d4ed8">PROMPT</text>
+<text x="772" y="1067.0" font-size="12.5" font-style="italic" fill="#0f172a">“When done, open the game, check the browser console for errors, fix them, and give me a</text>
+<text x="772" y="1083.0" font-size="12.5" font-style="italic" fill="#0f172a">list of the 5 most likely remaining bugs.”</text>
+<rect x="654" y="1095.0" width="86" height="16" rx="8" fill="#fef3c7"/><text x="697.0" y="1106.5" font-size="10" font-weight="700" text-anchor="middle" fill="#92400e">AGENTS.md</text>
+<text x="772" y="1107.0" font-size="12.5" font-style="italic" fill="#0f172a">“Never trust a report blindly: open the file, run the game, read the console.”</text>
+<line x1="654" y1="1120.0" x2="1506" y2="1120.0" stroke="#f1f5f9"/>
+<text x="654" y="1134.0" font-size="11.5" fill="#15803d">EVIDENCE  ▸  39 browser_exec + 15 vision_analyze calls; 0 console errors in the final run</text>
+<rect x="92" y="1184.0" width="480" height="105" rx="10" fill="#f8fafc" stroke="#2563eb" stroke-width="1.6"/>
+<rect x="92" y="1184.0" width="7" height="105" rx="3" fill="#2563eb"/>
+<text x="114" y="1211.0" font-size="16" font-weight="700" fill="#0f172a">7  FIX or RE-BRIEF</text>
+<text x="114" y="1232.0" font-size="12.5" fill="#475569">Bug found: the lead patches it (72 patch edits in the</text>
+<text x="114" y="1247.0" font-size="12.5" fill="#475569">session) and goes back to VERIFY. A failing sub-agent</text>
+<text x="114" y="1262.0" font-size="12.5" fill="#475569">gets a better brief.</text>
+<path d="M572 1236.5 H640" stroke="#cbd5e1" stroke-width="1.4" stroke-dasharray="4 4"/>
+<rect x="640" y="1184.0" width="880" height="84" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.4"/>
+<rect x="654" y="1197.0" width="86" height="16" rx="8" fill="#fef3c7"/><text x="697.0" y="1208.5" font-size="10" font-weight="700" text-anchor="middle" fill="#92400e">AGENTS.md</text>
+<text x="772" y="1209.0" font-size="12.5" font-style="italic" fill="#0f172a">“If a subagent fails twice on the same task, rewrite the brief using what you learned, or</text>
+<text x="772" y="1225.0" font-size="12.5" font-style="italic" fill="#0f172a">do it yourself.”</text>
+<line x1="654" y1="1238.0" x2="1506" y2="1238.0" stroke="#f1f5f9"/>
+<text x="654" y="1252.0" font-size="11.5" fill="#15803d">EVIDENCE  ▸  Rule never triggered here: no sub-agent needed a second attempt</text>
+<rect x="92" y="1328.0" width="480" height="90" rx="10" fill="#f8fafc" stroke="#2563eb" stroke-width="1.6"/>
+<rect x="92" y="1328.0" width="7" height="90" rx="3" fill="#2563eb"/>
+<text x="114" y="1355.0" font-size="16" font-weight="700" fill="#0f172a">8  LEARN (emergent)</text>
+<text x="114" y="1376.0" font-size="12.5" fill="#475569">Lessons are written back to a reusable skill, browser-</text>
+<text x="114" y="1391.0" font-size="12.5" fill="#475569">game-dev, so the next loop starts smarter.</text>
+<path d="M572 1373.0 H640" stroke="#cbd5e1" stroke-width="1.4" stroke-dasharray="4 4"/>
+<rect x="640" y="1323.0" width="880" height="100" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.4"/>
+<rect x="654" y="1336.0" width="112" height="16" rx="8" fill="#e2e8f0"/><text x="710.0" y="1347.5" font-size="10" font-weight="700" text-anchor="middle" fill="#334155">NOT IN PROMPT</text>
+<text x="772" y="1348.0" font-size="12.5" fill="#475569">Behaviour of the agent runtime, not requested by the prompt or AGENTS.md. Examples</text>
+<text x="772" y="1364.0" font-size="12.5" fill="#475569">saved: stub requestPointerLock in headless tests; keep a ?debug hook; unlit overlays</text>
+<text x="772" y="1380.0" font-size="12.5" fill="#475569">mute lamp light.</text>
+<line x1="654" y1="1393.0" x2="1506" y2="1393.0" stroke="#f1f5f9"/>
+<text x="654" y="1407.0" font-size="11.5" fill="#15803d">EVIDENCE  ▸  skill_manage patches at log #98, #138, #183, #186, #282</text>
+<rect x="92" y="1473.0" width="480" height="90" rx="10" fill="#f8fafc" stroke="#7c3aed" stroke-width="1.6"/>
+<rect x="92" y="1473.0" width="7" height="90" rx="3" fill="#7c3aed"/>
+<text x="114" y="1500.0" font-size="16" font-weight="700" fill="#0f172a">9  HUMAN feedback: next iteration</text>
+<text x="114" y="1521.0" font-size="12.5" fill="#475569">Plain-language feedback re-enters the loop at step 2</text>
+<text x="114" y="1536.0" font-size="12.5" fill="#475569">(SPLIT).</text>
+<path d="M572 1518.0 H640" stroke="#cbd5e1" stroke-width="1.4" stroke-dasharray="4 4"/>
+<rect x="640" y="1457.0" width="880" height="122" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.4"/>
+<rect x="654" y="1470.0" width="50" height="16" rx="8" fill="#ede9fe"/><text x="679.0" y="1481.5" font-size="10" font-weight="700" text-anchor="middle" fill="#6d28d9">USER</text>
+<text x="772" y="1482.0" font-size="12.5" font-style="italic" fill="#0f172a">“il y a toujours un probleme de deplacement, il ne suis pas le souris lorsqu'on utilise</text>
+<text x="772" y="1498.0" font-size="12.5" font-style="italic" fill="#0f172a">zqsd”</text>
+<rect x="654" y="1510.0" width="50" height="16" rx="8" fill="#ede9fe"/><text x="679.0" y="1521.5" font-size="10" font-weight="700" text-anchor="middle" fill="#6d28d9">USER</text>
+<text x="772" y="1522.0" font-size="12.5" font-style="italic" fill="#0f172a">“Delegue aussi l'amelioration des graphismes”</text>
+<line x1="654" y1="1535.0" x2="1506" y2="1535.0" stroke="#f1f5f9"/>
+<text x="654" y="1549.0" font-size="11.5" fill="#15803d">EVIDENCE  ▸  #59, #69 ZQSD movement; #79 ESC cannot resume; #101 pickups + graphics; then weapons + shop by the</text>
+<text x="654" y="1563.0" font-size="11.5" fill="#15803d">lead, DetailFX by a sub-agent</text>
+<rect x="92" y="1613.0" width="480" height="90" rx="10" fill="#f8fafc" stroke="#2563eb" stroke-width="1.6"/>
+<rect x="92" y="1613.0" width="7" height="90" rx="3" fill="#2563eb"/>
+<text x="114" y="1640.0" font-size="16" font-weight="700" fill="#0f172a">DONE: final report with evidence</text>
+<text x="114" y="1661.0" font-size="12.5" fill="#475569">Single index.html, parts/ folder deleted, plus the list</text>
+<text x="114" y="1676.0" font-size="12.5" fill="#475569">of likely remaining bugs.</text>
+<path d="M572 1658.0 H640" stroke="#cbd5e1" stroke-width="1.4" stroke-dasharray="4 4"/>
+<rect x="640" y="1613.0" width="880" height="84" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.4"/>
+<rect x="654" y="1626.0" width="64" height="16" rx="8" fill="#dbeafe"/><text x="686.0" y="1637.5" font-size="10" font-weight="700" text-anchor="middle" fill="#1d4ed8">PROMPT</text>
+<text x="772" y="1638.0" font-size="12.5" font-style="italic" fill="#0f172a">“The final index.html must be complete and runnable: no placeholders like "// TODO" or</text>
+<text x="772" y="1654.0" font-size="12.5" font-style="italic" fill="#0f172a">"rest of the code here".”</text>
+<line x1="654" y1="1667.0" x2="1506" y2="1667.0" stroke="#f1f5f9"/>
+<text x="654" y="1681.0" font-size="11.5" fill="#15803d">EVIDENCE  ▸  final file: 106.7 KB, one HTML file, Three.js from CDN, zero external assets</text>
+<path d="M332.0 251.0 V289.0" stroke="#64748b" stroke-width="1.8" marker-end="url(#ar)"/>
+<path d="M332.0 399.0 V441.5" stroke="#64748b" stroke-width="1.8" marker-end="url(#ar)"/>
+<path d="M332.0 551.5 V599.5" stroke="#64748b" stroke-width="1.8" marker-end="url(#ar)"/>
+<path d="M332.0 709.5 V752.5" stroke="#64748b" stroke-width="1.8" marker-end="url(#ar)"/>
+<path d="M332.0 862.5 V900.0" stroke="#64748b" stroke-width="1.8" marker-end="url(#ar)"/>
+<path d="M332.0 1010.0 V1040.5" stroke="#64748b" stroke-width="1.8" marker-end="url(#ar)"/>
+<path d="M332.0 1150.5 V1181.0" stroke="#64748b" stroke-width="1.8" marker-end="url(#ar)"/>
+<path d="M332.0 1291.0 V1325.0" stroke="#64748b" stroke-width="1.8" marker-end="url(#ar)"/>
+<path d="M332.0 1420.0 V1470.0" stroke="#64748b" stroke-width="1.8" marker-end="url(#ar)"/>
+<path d="M332.0 1565.0 V1610.0" stroke="#64748b" stroke-width="1.8" marker-end="url(#ar)"/>
+<path d="M92 1236.5 H62 V1096.0 H90" fill="none" stroke="#ea580c" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#ar)"/>
+<text x="58" y="1166.2" font-size="11" fill="#ea580c" transform="rotate(-90 58 1166.2)" text-anchor="middle">re-test</text>
+<path d="M92 1518.0 H30 V497.0 H90" fill="none" stroke="#7c3aed" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ar)"/>
+<text x="24" y="1007.5" font-size="11.5" fill="#7c3aed" transform="rotate(-90 24 1007.5)" text-anchor="middle">next request: back to SPLIT</text>
+<text x="40" y="1777" font-size="12" fill="#64748b">"log #n" = message index (0-based) in session/session-log.redacted.json. Sources: prompt/initial-prompt.md and AGENTS.md in this repo.</text>
+</svg>
