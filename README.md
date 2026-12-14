@@ -6,9 +6,9 @@ A complete first-person zombie survival shooter in **one HTML file** (107 KB), w
 
 ## Play it
 
-- **Online:** enable GitHub Pages (*Settings → Pages → Deploy from branch → `main` / root*) and open `https://<your-user>.github.io/<repo>/`.
+- **Online:** enable GitHub Pages (*Settings → Pages → Deploy from branch → `main` / root*) and open `https://mateo-lab.github.io/Dead-Zone-local-AI/`.
 - **Locally:** `python3 -m http.server 8734`, then open `http://localhost:8734/`. Opening the file with `file://` may block ES modules in some browsers.
-- Three.js 0.160 is loaded from the jsDelivr CDN, so you need an internet connection.
+- **Three.js 0.160** is loaded from the jsDelivr CDN, so you need an internet connection.
 
 **Controls:** WASD or ZQSD to move, mouse to look, Shift to sprint, Space to jump, left click to shoot, R to reload, F for the flashlight, 1-4 to switch weapons, E at the distributor, Esc to pause.
 
@@ -38,7 +38,6 @@ A complete first-person zombie survival shooter in **one HTML file** (107 KB), w
 
 How to read these numbers:
 
-- They come from the monitor screenshot above, which counts **1,018 requests since 11:31** that day. That includes work other than this build.
 - The build itself ran from about 15:45 to 17:14 (local time) and is in `session/`: 311 messages, 128 assistant turns, 174 tool results.
 - Decode speed is a run average over the whole window, not a benchmark.
 
