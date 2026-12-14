@@ -1725,6 +1725,7 @@ function updatePlayer(dt) {
   camera.rotation.order = 'YXZ';
   camera.rotation.y = yaw;
   camera.rotation.x = pitch;
+  camera.rotation.z = 0;
 
   // --- camera shake on damage ---
   if (shakeTime > 0) {
