@@ -1,0 +1,2726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DEAD ZONE — zombie survival</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  /* ============ GLOBAL ============ */
+  html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden;
+    background:#000; font-family:'Segoe UI', system-ui, sans-serif; user-select:none; }
+  canvas { display:block; }
+
+  /* ============ HUD ============ */
+  #hud { position:fixed; inset:0; pointer-events:none; z-index:5; display:none; }
+
+  /* Crosshair */
+  #crosshair { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); }
+  #crosshair div { position:absolute; background:rgba(255,255,255,.85); }
+  #ch-t { width:2px; height:9px; left:-1px; top:-14px; }
+  #ch-b { width:2px; height:9px; left:-1px; top:5px; }
+  #ch-l { width:9px; height:2px; left:-14px; top:-1px; }
+  #ch-r { width:9px; height:2px; left:5px; top:-1px; }
+  #ch-dot { width:2px; height:2px; left:-1px; top:-1px; border-radius:50%; }
+
+  /* Health bar (bottom-left) */
+  #hp-wrap { position:absolute; left:24px; bottom:24px; width:260px; }
+  #hp-label { color:#cfd8dc; font-size:11px; letter-spacing:2px; margin-bottom:4px; text-shadow:0 1px 2px #000; }
+  #hp-bar { width:100%; height:14px; background:rgba(20,24,28,.75); border:1px solid rgba(255,255,255,.25); }
+  #hp-fill { height:100%; width:100%; background:linear-gradient(90deg,#b71c1c,#e53935); transition:width .15s; }
+  #hp-text { color:#eee; font-size:12px; margin-top:3px; text-shadow:0 1px 2px #000; }
+
+  /* Ammo (bottom-right) */
+  #ammo-wrap { position:absolute; right:28px; bottom:24px; text-align:right; }
+  #ammo-mag { color:#fff; font-size:42px; font-weight:700; line-height:1; text-shadow:0 2px 4px #000; }
+  #ammo-mag.low { color:#ff5252; }
+  #ammo-res { color:#9e9e9e; font-size:15px; }
+  #reload-hint { color:#ffb74d; font-size:12px; letter-spacing:1px; height:16px; }
+
+  /* Wave / score / zombies (top) */
+  #top-bar { position:absolute; top:18px; left:50%; transform:translateX(-50%);
+    display:flex; gap:34px; color:#cfd8dc; font-size:14px; letter-spacing:1px; text-shadow:0 1px 3px #000; }
+  #top-bar b { color:#fff; font-size:17px; }
+  #wave-banner { position:absolute; top:26%; left:50%; transform:translateX(-50%);
+    color:#ff7043; font-size:44px; font-weight:800; letter-spacing:6px;
+    text-shadow:0 0 18px rgba(255,87,34,.7); opacity:0; transition:opacity .4s; }
+
+  /* Damage vignette */
+  #vignette { position:fixed; inset:0; pointer-events:none; z-index:6; opacity:0;
+    background:radial-gradient(ellipse at center, transparent 42%, rgba(180,0,0,.85) 100%); }
+
+  /* Hit marker */
+  #hitmarker { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%) rotate(45deg);
+    z-index:6; color:#fff; font-size:22px; font-weight:700; opacity:0; pointer-events:none;
+    text-shadow:0 0 6px #fff; }
+
+  /* Pickup toast (+30 HEALTH / +30 AMMO) */
+  #toast { position:absolute; top:36%; left:50%; transform:translateX(-50%);
+    font-size:24px; font-weight:800; letter-spacing:3px; opacity:0; pointer-events:none;
+    text-shadow:0 2px 8px #000; transition:opacity .15s; }
+
+  /* Weapon name (above the ammo counter) */
+  #weapon-name { color:#9fcfff; font-size:13px; letter-spacing:3px; font-weight:700;
+    text-shadow:0 1px 3px #000; height:18px; }
+
+  /* Distributor interaction prompt */
+  #interact-prompt { position:absolute; bottom:18%; left:50%; transform:translateX(-50%);
+    color:#4dd0e1; font-size:16px; letter-spacing:2px; font-weight:700;
+    text-shadow:0 0 10px rgba(77,208,225,.6), 0 2px 4px #000; }
+
+  /* ============ WEAPON DISTRIBUTOR SHOP ============ */
+  #screen-shop h1 { font-size:40px; color:#4dd0e1; text-shadow:0 0 26px rgba(77,208,225,.55); }
+  #shop-kills { color:#ffc23d; font-size:20px; letter-spacing:2px; margin:6px 0 18px; }
+  #shop-kills b { font-size:24px; }
+  #shop-list { display:flex; gap:16px; flex-wrap:wrap; justify-content:center; max-width:960px; }
+  .shop-card { width:195px; box-sizing:border-box; background:rgba(16,22,28,.92);
+    border:1px solid rgba(77,208,225,.35); padding:14px 12px; text-align:center; }
+  .shop-card.equipped { border-color:#ffc23d; box-shadow:0 0 14px rgba(255,194,61,.25); }
+  .shop-name { color:#fff; font-size:18px; font-weight:800; letter-spacing:2px; }
+  .shop-stats { color:#90a4ae; font-size:12px; margin:8px 0 12px; line-height:1.6; }
+  .shop-action button { margin:0; padding:8px 12px; font-size:13px; letter-spacing:1px;
+    background:#00695c; border:1px solid #4dd0e1; white-space:nowrap; }
+  .shop-action button:hover { background:#00897b; }
+  .shop-action button:disabled { background:#263238; border-color:#455a64; color:#78909c; cursor:default; }
+  .owned-tag { color:#ffc23d; font-size:13px; letter-spacing:2px; font-weight:700; }
+
+  /* ============ SCREENS ============ */
+  .screen { position:fixed; inset:0; z-index:10; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center; color:#eceff1;
+    background:radial-gradient(ellipse at center, rgba(10,12,16,.88), rgba(0,0,0,.96)); }
+  .screen h1 { font-size:64px; margin:0 0 8px; letter-spacing:8px; color:#e53935;
+    text-shadow:0 0 30px rgba(229,57,53,.6); }
+  .screen p { color:#90a4ae; margin:6px 0; font-size:15px; line-height:1.7; }
+  .screen .keys { color:#b0bec5; font-size:13px; }
+  .screen button { margin-top:26px; padding:14px 44px; font-size:18px; letter-spacing:3px;
+    background:#b71c1c; color:#fff; border:1px solid #e57373; cursor:pointer; font-weight:700; }
+  .screen button:hover { background:#d32f2f; }
+  #final-stats { font-size:20px; color:#fff; margin-top:10px; }
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+
+<!-- ============ HUD DOM ============ -->
+<div id="hud">
+  <div id="crosshair">
+    <div id="ch-t"></div><div id="ch-b"></div><div id="ch-l"></div><div id="ch-r"></div><div id="ch-dot"></div>
+  </div>
+  <div id="hp-wrap">
+    <div id="hp-label">HEALTH</div>
+    <div id="hp-bar"><div id="hp-fill"></div></div>
+    <div id="hp-text">100</div>
+  </div>
+  <div id="ammo-wrap">
+    <div id="weapon-name">RIFLE</div>
+    <div id="reload-hint"></div>
+    <div id="ammo-mag">12</div>
+    <div id="ammo-res">/ 96</div>
+  </div>
+  <div id="top-bar">
+    <span>WAVE <b id="ui-wave">1</b></span>
+    <span>ZOMBIES <b id="ui-zombies">0</b></span>
+    <span>KILLS <b id="ui-kills">0</b></span>
+    <span>SCORE <b id="ui-score">0</b></span>
+  </div>
+  <div id="wave-banner"></div>
+  <div id="interact-prompt" class="hidden">[E] — WEAPON DISTRIBUTOR</div>
+</div>
+<div id="vignette"></div>
+<div id="hitmarker">✕</div>
+<div id="toast"></div>
+
+<!-- ============ START SCREEN ============ -->
+<div id="screen-start" class="screen">
+  <h1>DEAD ZONE</h1>
+  <p>Survive the waves. Headshots kill faster.</p>
+  <p class="keys">WASD / ZQSD move &nbsp;·&nbsp; Mouse look &nbsp;·&nbsp; Shift sprint &nbsp;·&nbsp; Space jump<br>
+     Left click shoot &nbsp;·&nbsp; R reload &nbsp;·&nbsp; F flashlight &nbsp;·&nbsp; ESC pause<br>
+     1-4 switch weapons &nbsp;·&nbsp; E at the distributor — spend kills on new guns</p>
+  <button id="btn-start">CLICK TO PLAY</button>
+</div>
+
+<!-- ============ GAME OVER SCREEN ============ -->
+<div id="screen-over" class="screen hidden">
+  <h1>YOU DIED</h1>
+  <div id="final-stats"></div>
+  <button id="btn-restart">RESTART</button>
+</div>
+
+<!-- ============ PAUSE SCREEN (shown when pointer lock is lost, e.g. ESC) ============ -->
+<div id="screen-pause" class="screen hidden">
+  <h1>PAUSED</h1>
+  <p>Click anywhere to resume</p>
+  <p class="keys" id="pause-hint">The browser needs a moment after ESC — if nothing happens, click again.</p>
+  <button id="btn-resume">RESUME</button>
+</div>
+
+<!-- ============ WEAPON DISTRIBUTOR SHOP ============ -->
+<div id="screen-shop" class="screen hidden">
+  <h1>WEAPON DISTRIBUTOR</h1>
+  <div id="shop-kills">KILLS AVAILABLE: <b>0</b></div>
+  <div id="shop-list"></div>
+  <button id="btn-shop-close">CLOSE — [E]</button>
+</div>
+
+<!-- ============ IMPORT MAP ============ -->
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* =====================================================================
+   SECTION 1 — AUDIO  (procedural WebAudio, injected from parts/audio.js)
+   ===================================================================== */
+// audio.js — procedural WebAudio SFX module for the FPS zombie game.
+// Pure ES2020, no DOM, no external assets. Paste inside a <script type="module">.
+const SFX = (() => {
+  let ctx = null;          // AudioContext (null until init() succeeds)
+  let master = null;       // master gain -> destination
+  let noiseBuf = null;     // shared white-noise AudioBuffer (lazy)
+  let inited = false;
+
+  // --- low-level helpers (all no-op safe via guard()) ---
+
+  function guard() {
+    return ctx && ctx.state !== 'closed' ? ctx : null;
+  }
+
+  // Create a white-noise buffer once (~1s, reusable for all bursts).
+  function makeNoiseBuffer() {
+    const len = Math.floor(ctx.sampleRate * 1.0);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    return buf;
+  }
+
+  // Noise burst through a filter, with an exponential decay envelope.
+  // Returns nothing; schedules and auto-stops the source node.
+  function noiseBurst(t0, dur, freq, type, peak) {
+    const c = guard(); if (!c) return;
+    try {
+      const src = c.createBufferSource();
+      src.buffer = noiseBuf;
+      src.loop = true;
+      const filt = c.createBiquadFilter();
+      filt.type = type || 'lowpass';
+      filt.frequency.setValueAtTime(freq, t0);
+      const g = c.createGain();
+      g.gain.setValueAtTime(peak, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      src.connect(filt); filt.connect(g); g.connect(master);
+      src.start(t0);
+      src.stop(t0 + dur + 0.05);
+      src.onended = () => { try { src.disconnect(); filt.disconnect(); g.disconnect(); } catch (e) {} };
+    } catch (e) { /* silent */ }
+  }
+
+  // Oscillator note with exponential attack/decay envelope.
+  function tone(t0, dur, type, f0, f1, peak) {
+    const c = guard(); if (!c) return;
+    try {
+      const osc = c.createOscillator();
+      osc.type = type;
+      osc.frequency.setValueAtTime(f0, t0);
+      if (f1 && f1 !== f0) osc.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(peak, t0 + 0.008); // fast attack
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); // decay
+      osc.connect(g); g.connect(master);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.05);
+      osc.onended = () => { try { osc.disconnect(); g.disconnect(); } catch (e) {} };
+    } catch (e) { /* silent */ }
+  }
+
+  return {
+    // Must be called from a user gesture. Idempotent; never throws.
+    init() {
+      if (inited) return;
+      try {
+        // Resolve constructor without assuming `window` (headless-safe).
+        const AC = typeof AudioContext !== 'undefined' ? AudioContext
+                 : (typeof webkitAudioContext !== 'undefined' ? webkitAudioContext : null);
+        if (!AC) return;
+        ctx = new AC();
+        master = ctx.createGain();
+        master.gain.value = 0.5;
+        master.connect(ctx.destination);
+        noiseBuf = makeNoiseBuffer();
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        inited = true;
+      } catch (e) {
+        ctx = null; master = null; noiseBuf = null; inited = false;
+      }
+    },
+
+    // Rifle gunshot: noise sweep + 90Hz thump + click transient (~0.18s).
+    shoot() {
+      const c = guard(); if (!c) return;
+      const t = c.currentTime;
+      const vary = 0.9 + Math.random() * 0.25; // slight pitch variation
+      // bright noise through lowpass sweeping down
+      try {
+        const src = c.createBufferSource();
+        src.buffer = noiseBuf; src.loop = true;
+        const filt = c.createBiquadFilter();
+        filt.type = 'lowpass';
+        filt.frequency.setValueAtTime(6000 * vary, t);
+        filt.frequency.exponentialRampToValueAtTime(300, t + 0.15);
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.7, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+        src.connect(filt); filt.connect(g); g.connect(master);
+        src.start(t); src.stop(t + 0.25);
+        src.onended = () => { try { src.disconnect(); filt.disconnect(); g.disconnect(); } catch (e) {} };
+      } catch (e) {}
+      // low sine thump
+      tone(t, 0.16, 'sine', 95 * vary, 40, 0.8);
+      // click transient
+      noiseBurst(t, 0.02, 3500, 'highpass', 0.35);
+    },
+
+    // Empty magazine: tiny high click (~0.05s).
+    dryFire() {
+      const c = guard(); if (!c) return;
+      const t = c.currentTime;
+      tone(t, 0.03, 'square', 2400, 1800, 0.12);
+      noiseBurst(t, 0.05, 4000, 'highpass', 0.15);
+    },
+
+    // Reload: mag-out click, mag-in click (~0.25s later), slide click (~0.5s later).
+    reload() {
+      const c = guard(); if (!c) return;
+      const t = c.currentTime;
+      noiseBurst(t, 0.06, 1200, 'bandpass', 0.4);              // mag out
+      noiseBurst(t + 0.25, 0.08, 700, 'bandpass', 0.45);       // mag in
+      noiseBurst(t + 0.5, 0.04, 2500, 'highpass', 0.25);       // slide rack
+    },
+
+    // Zombie groan: detuned low oscillators, vibrato, swell envelope (~1.05s).
+    growl() {
+      const c = guard(); if (!c) return;
+      const t = c.currentTime;
+      try {
+        const base = 55 + Math.random() * 30; // 55-85Hz random pitch
+        const lp = c.createBiquadFilter();
+        lp.type = 'lowpass'; lp.frequency.value = 300;
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.5, t + 0.15);   // attack
+        g.gain.setValueAtTime(0.5, t + 0.65);             // hold
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 1.05); // release
+        lp.connect(g); g.connect(master);
+        const oscs = [];
+        // two detuned oscillators
+        [[base, 'sawtooth'], [base * 1.013, 'triangle']].forEach(([f, type]) => {
+          const o = c.createOscillator();
+          o.type = type; o.frequency.value = f;
+          o.connect(lp); o.start(t); o.stop(t + 1.15);
+          oscs.push(o);
+        });
+        // vibrato LFO on frequency of first osc
+        const lfo = c.createOscillator();
+        lfo.type = 'sine'; lfo.frequency.value = 5.5;
+        const lfoGain = c.createGain();
+        lfoGain.gain.value = base * 0.06;
+        lfo.connect(lfoGain); lfoGain.connect(oscs[0].frequency);
+        lfo.start(t); lfo.stop(t + 1.15);
+        oscs.push(lfo);
+        const stopAll = () => { try { oscs.forEach(o => o.disconnect()); lp.disconnect(); g.disconnect(); } catch (e) {} };
+        oscs[0].onended = stopAll;
+      } catch (e) {}
+    },
+
+    // Zombie death: descending groan + squelch (~0.6s).
+    die() {
+      const c = guard(); if (!c) return;
+      const t = c.currentTime;
+      try {
+        const base = 70 + Math.random() * 25;
+        const osc = c.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(base, t);
+        osc.frequency.exponentialRampToValueAtTime(base * 0.3, t + 0.6); // ramp down
+        const lp = c.createBiquadFilter();
+        lp.type = 'lowpass'; lp.frequency.value = 500;
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.45, t + 0.08);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.65);
+        osc.connect(lp); lp.connect(g); g.connect(master);
+        osc.start(t); osc.stop(t + 0.7);
+        osc.onended = () => { try { osc.disconnect(); lp.disconnect(); g.disconnect(); } catch (e) {} };
+      } catch (e) {}
+      // noisy squelch: bandpassed noise sweeping down
+      const c2 = guard(); if (!c2) return;
+      try {
+        const src = c2.createBufferSource();
+        src.buffer = noiseBuf; src.loop = true;
+        const filt = c2.createBiquadFilter();
+        filt.type = 'bandpass'; filt.Q.value = 2;
+        filt.frequency.setValueAtTime(900, t);
+        filt.frequency.exponentialRampToValueAtTime(200, t + 0.4);
+        const g = c2.createGain();
+        g.gain.setValueAtTime(0.3, t + 0.05);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+        src.connect(filt); filt.connect(g); g.connect(master);
+        src.start(t); src.stop(t + 0.55);
+        src.onended = () => { try { src.disconnect(); filt.disconnect(); g.disconnect(); } catch (e) {} };
+      } catch (e) {}
+    },
+
+    // Player hit: dull 60Hz thud + short muted noise.
+    hurt() {
+      const c = guard(); if (!c) return;
+      const t = c.currentTime;
+      tone(t, 0.25, 'sine', 60, 35, 0.7);
+      noiseBurst(t, 0.08, 400, 'lowpass', 0.2);
+    },
+
+    // Wave alarm: two rising square tones sequenced.
+    waveStart() {
+      const c = guard(); if (!c) return;
+      const t = c.currentTime;
+      tone(t, 0.18, 'square', 220, 440, 0.25);
+      tone(t + 0.2, 0.18, 'square', 220, 440, 0.25);
+    },
+
+    // Hit feedback: quiet high blip (~1200Hz, 0.04s), quiet.
+    hitmark() {
+      const c = guard(); if (!c) return;
+      const t = c.currentTime;
+      tone(t, 0.04, 'sine', 1200, 1200, 0.1);
+    },
+
+    // Pickup — health: soft ascending two-note chime.
+    pickupHealth() {
+      const c = guard(); if (!c) return;
+      const t = c.currentTime;
+      tone(t, 0.12, 'sine', 660, 660, 0.22);
+      tone(t + 0.1, 0.18, 'sine', 990, 990, 0.22);
+    },
+
+    // Pickup — ammo: metallic double clack.
+    pickupAmmo() {
+      const c = guard(); if (!c) return;
+      const t = c.currentTime;
+      noiseBurst(t, 0.05, 2200, 'bandpass', 0.3);
+      noiseBurst(t + 0.09, 0.06, 1300, 'bandpass', 0.35);
+    },
+
+    // Heavy weapon (shotgun): deeper boom + broader noise crash (~0.34s).
+    shootHeavy() {
+      const c = guard(); if (!c) return;
+      const t = c.currentTime;
+      const vary = 0.9 + Math.random() * 0.2;
+      try {
+        const src = c.createBufferSource();
+        src.buffer = noiseBuf; src.loop = true;
+        const filt = c.createBiquadFilter();
+        filt.type = 'lowpass';
+        filt.frequency.setValueAtTime(3200 * vary, t);
+        filt.frequency.exponentialRampToValueAtTime(140, t + 0.3);
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.85, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
+        src.connect(filt); filt.connect(g); g.connect(master);
+        src.start(t); src.stop(t + 0.4);
+        src.onended = () => { try { src.disconnect(); filt.disconnect(); g.disconnect(); } catch (e) {} };
+      } catch (e) {}
+      tone(t, 0.28, 'sine', 70 * vary, 30, 0.9);
+      noiseBurst(t, 0.03, 2600, 'highpass', 0.3);
+    },
+
+    // Distributor purchase: two-tone confirm + coin clatter.
+    purchase() {
+      const c = guard(); if (!c) return;
+      const t = c.currentTime;
+      tone(t, 0.09, 'square', 520, 520, 0.16);
+      tone(t + 0.09, 0.14, 'square', 780, 780, 0.16);
+      noiseBurst(t + 0.05, 0.05, 3000, 'bandpass', 0.2);
+      noiseBurst(t + 0.12, 0.06, 2000, 'bandpass', 0.25);
+    },
+
+    // Weapon swap: short mechanical clack.
+    swap() {
+      const c = guard(); if (!c) return;
+      const t = c.currentTime;
+      noiseBurst(t, 0.04, 1800, 'bandpass', 0.3);
+      noiseBurst(t + 0.06, 0.05, 900, 'bandpass', 0.25);
+    }
+  };
+})();
+
+/* =====================================================================
+   SECTION 2 — ZOMBIE ASSETS  (shared geometries/materials, from parts/zombies.js)
+   ===================================================================== */
+// zombies.js — Shared-asset zombie model factory + walk animation.
+// Expects THREE in scope (three@0.160.0). No imports/exports here.
+// Model: humanoid ~1.8m tall, built from primitives, group origin at feet,
+// facing +Z. All geometries/materials are created once and shared.
+
+const zombieAssets = (() => {
+  // Shared caches (populated by initZombieAssets, idempotent).
+  let inited = false;
+
+  // Shared geometries
+  let torsoGeo, headGeo, eyeGeo, armGeo, legGeo;
+
+  // Shared materials
+  let skinMats, clothMats, eyeMat;
+
+  function initZombieAssets() {
+    if (inited) return;
+    inited = true;
+
+    torsoGeo = new THREE.BoxGeometry(0.5, 0.65, 0.28);
+    headGeo = new THREE.BoxGeometry(0.32, 0.32, 0.32);
+    eyeGeo = new THREE.BoxGeometry(0.055, 0.04, 0.02);
+    armGeo = new THREE.BoxGeometry(0.13, 0.6, 0.13);
+    // Legs slightly taller than nominal 0.7 so feet (hip y=0.82) reach the ground.
+    legGeo = new THREE.BoxGeometry(0.14, 0.82, 0.14);
+
+    // 3 sickly skin tones
+    skinMats = [
+      new THREE.MeshLambertMaterial({ color: 0x6a8f5a }),
+      new THREE.MeshLambertMaterial({ color: 0x7d8a80 }),
+      new THREE.MeshLambertMaterial({ color: 0x9aa08a })
+    ];
+
+    // Ragged dark clothing tones
+    clothMats = [
+      new THREE.MeshLambertMaterial({ color: 0x3a3f4a }),
+      new THREE.MeshLambertMaterial({ color: 0x4a3b32 }),
+      new THREE.MeshLambertMaterial({ color: 0x2f3a2f })
+    ];
+
+    // Cheap, bright, unlit-looking eyes (MeshBasicMaterial ignores lights).
+    eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2a1a });
+  }
+
+  function pick(arr) {
+    return arr[(Math.random() * arr.length) | 0];
+  }
+
+  function createZombie() {
+    initZombieAssets();
+
+    const skin = pick(skinMats);
+    const cloth = pick(clothMats);
+    const pants = Math.random() < 0.5 ? skin : pick(clothMats);
+
+    const group = new THREE.Group();
+    group.userData.isZombie = true;
+
+    // Body group: slight forward hunch for character.
+    const body = new THREE.Group();
+    body.position.y = 0.82; // pivot at hips
+    group.add(body);
+
+    // Torso
+    const torso = new THREE.Mesh(torsoGeo, cloth);
+    torso.position.y = 0.33; // world ~y=1.15 when standing upright
+    torso.userData.part = 'body';
+    body.add(torso);
+
+    // Head (child of body so it follows the hunch)
+    const head = new THREE.Mesh(headGeo, skin);
+    head.position.y = 0.9; // world ~y=1.72
+    head.userData.part = 'head';
+    body.add(head);
+
+    // Eyes on the head's +Z face
+    const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
+    eyeL.position.set(-0.07, 0.03, 0.165);
+    eyeL.userData.part = 'head';
+    head.add(eyeL);
+    const eyeR = new THREE.Mesh(eyeGeo, eyeMat);
+    eyeR.position.set(0.07, 0.03, 0.165);
+    eyeR.userData.part = 'head';
+    head.add(eyeR);
+
+    // Limb pivots: shoulder / hip joints.
+    function makeArm(side) {
+      const pivot = new THREE.Group();
+      pivot.position.set(side * 0.33, 0.6, 0); // world ~y=1.42
+      const mesh = new THREE.Mesh(armGeo, skin);
+      mesh.position.y = -0.3; // hang down from pivot
+      mesh.userData.part = 'arm';
+      pivot.add(mesh);
+      body.add(pivot);
+      return pivot;
+    }
+
+    function makeLeg(side) {
+      const pivot = new THREE.Group();
+      pivot.position.set(side * 0.15, 0.82, 0); // hip height, world y=0.82
+      const mesh = new THREE.Mesh(legGeo, pants);
+      mesh.position.y = -0.41; // hang down from pivot; feet reach y=0
+      mesh.userData.part = 'leg';
+      pivot.add(mesh);
+      group.add(pivot); // legs attach to group (no hunch inheritance)
+      return pivot;
+    }
+
+    const armL = makeArm(-1);
+    const armR = makeArm(1);
+    const legL = makeLeg(-1);
+    const legR = makeLeg(1);
+
+    // Forward hunch: lean the body slightly.
+    body.rotation.x = 0.18;
+
+    // Flavor: one arm longer and raised, as if reaching.
+    const reachArm = Math.random() < 0.5 ? armL : armR;
+    reachArm.scale.y = 1.15;
+
+    return {
+      group,
+      head,
+      armL,
+      armR,
+      legL,
+      legR,
+      body, // optional extra: lets animation bob the torso
+      phase: Math.random() * Math.PI * 2
+    };
+  }
+
+  function animateZombie(z, t, speed) {
+    // Cheap: rotation assignments only, no allocations.
+    const swing = Math.sin(t * speed * 2.2 + z.phase) * 0.7;
+    z.armL.rotation.x = swing;
+    z.armR.rotation.x = -swing;
+    z.legL.rotation.x = -swing * 0.85;
+    z.legR.rotation.x = swing * 0.85;
+    // Slight torso bob for a shuffling gait.
+    z.body.position.y = 0.82 + Math.abs(Math.sin(t * speed * 2.2 + z.phase)) * 0.03;
+  }
+
+  return { initZombieAssets, createZombie, animateZombie };
+})();
+
+/* =====================================================================
+   SECTION 2b — GRAPHICS FX  (delegated module: sky, lamps, props, mist)
+   ===================================================================== */
+/* =========================================================================
+ * graphics.js — visual enhancement pass for the zombie FPS.
+ * Pasted verbatim after `import * as THREE from 'three';` (r160).
+ * Adds: night-sky dome, moon + glow, ground detail overlay, 4 flickering
+ * street lamps (warm PointLights), cover props (barriers / rubble / dumped
+ * cars), drifting ground mist, subtle flashlight cone. Never removes or
+ * replaces existing scene objects. Deterministic seeded RNG.
+ * ========================================================================= */
+const GraphicsFX = (() => {
+  'use strict';
+
+  let added = false;
+  const lamps = [];   // { light, mat, base, phase, speed }
+  const mists = [];   // { sprite, bx, bz, sp, ph }
+  let cone = null;    // flashlight cone mesh (scene-attached, synced to camera)
+  let coneMat = null;
+  let fxCamera = null;
+
+  /* ---------------- seeded RNG ---------------- */
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /* ---------------- placement helper ----------------
+   * Keeps new objects out of the spawn area, away from walls, and out of
+   * existing (host + our own) colliders. */
+  function makePlacer(colliders, ARENA, rng) {
+    const placed = [];
+    function ok(x, z, half, margin) {
+      if (Math.sqrt(x * x + z * z) < 9) return false;           // keep spawn clear
+      if (Math.abs(x) > ARENA - 3 || Math.abs(z) > ARENA - 3) return false;
+      for (let i = 0; i < colliders.length; i++) {
+        const c = colliders[i];
+        if (Math.abs(x - c.x) < c.hw + half + margin &&
+            Math.abs(z - c.z) < c.hd + half + margin) return false;
+      }
+      for (let i = 0; i < placed.length; i++) {
+        const p = placed[i];
+        const dx = x - p.x, dz = z - p.z;
+        const rr = p.h + half + margin;
+        if (dx * dx + dz * dz < rr * rr) return false;
+      }
+      return true;
+    }
+    function mark(x, z, half) { placed.push({ x: x, z: z, h: half }); }
+    function find(rMin, rSpan, half, margin) {
+      for (let tries = 0; tries < 120; tries++) {
+        const a = rng() * Math.PI * 2;
+        const d = rMin + rng() * rSpan;
+        const x = Math.cos(a) * d, z = Math.sin(a) * d;
+        if (ok(x, z, half, margin)) { mark(x, z, half); return { x: x, z: z }; }
+      }
+      return null;
+    }
+    return { ok: ok, mark: mark, find: find };
+  }
+
+  /* ---------------- geometry merge (no addons) ---------------- */
+  function mergeParts(parts) {
+    // parts: [{ geo, m: Matrix4 }] — all must share position+normal layout
+    let count = 0;
+    const gs = [];
+    for (let i = 0; i < parts.length; i++) {
+      const src = parts[i].geo;
+      const g = src.index ? src.toNonIndexed() : src.clone();
+      g.applyMatrix4(parts[i].m);
+      gs.push(g);
+      count += g.attributes.position.count;
+    }
+    const pos = new Float32Array(count * 3);
+    const nor = new Float32Array(count * 3);
+    let off = 0;
+    for (let i = 0; i < gs.length; i++) {
+      pos.set(gs[i].attributes.position.array, off);
+      nor.set(gs[i].attributes.normal.array, off);
+      off += gs[i].attributes.position.count * 3;
+      if (gs[i] !== parts[i].geo) gs[i].dispose();
+    }
+    const out = new THREE.BufferGeometry();
+    out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    return out;
+  }
+
+  function xform(px, py, pz, rx, ry, rz, sx, sy, sz) {
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz));
+    m.compose(
+      new THREE.Vector3(px, py, pz), q,
+      new THREE.Vector3(sx, sy, sz)
+    );
+    return m;
+  }
+
+  /* ---------------- procedural canvas textures ---------------- */
+  function groundTex(rnd) {
+    const c = document.createElement('canvas');
+    c.width = 1024; c.height = 1024;
+    const g = c.getContext('2d');
+
+    // dark dirt blotches
+    for (let i = 0; i < 170; i++) {
+      const x = rnd() * 1024, y = rnd() * 1024;
+      const r = 18 + rnd() * 80;
+      const gr = g.createRadialGradient(x, y, 0, x, y, r);
+      const dark = rnd() < 0.6;
+      gr.addColorStop(0, dark ? 'rgba(10,12,14,0.30)' : 'rgba(38,42,34,0.16)');
+      gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr;
+      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    }
+    // cracks
+    g.lineWidth = 1.4;
+    for (let i = 0; i < 46; i++) {
+      let x = rnd() * 1024, y = rnd() * 1024;
+      let a = rnd() * Math.PI * 2;
+      g.strokeStyle = 'rgba(5,6,8,' + (0.22 + rnd() * 0.2).toFixed(2) + ')';
+      g.beginPath(); g.moveTo(x, y);
+      const segs = 4 + ((rnd() * 6) | 0);
+      for (let s = 0; s < segs; s++) {
+        a += (rnd() - 0.5) * 1.3;
+        x += Math.cos(a) * (14 + rnd() * 34);
+        y += Math.sin(a) * (14 + rnd() * 34);
+        g.lineTo(x, y);
+      }
+      g.stroke();
+    }
+    // dead grass tufts
+    g.lineWidth = 1;
+    for (let i = 0; i < 320; i++) {
+      const x = rnd() * 1024, y = rnd() * 1024;
+      g.strokeStyle = 'rgba(58,56,34,' + (0.14 + rnd() * 0.18).toFixed(2) + ')';
+      const n = 2 + ((rnd() * 3) | 0);
+      for (let b = 0; b < n; b++) {
+        const a = -Math.PI / 2 + (rnd() - 0.5) * 1.1;
+        const len = 4 + rnd() * 8;
+        g.beginPath(); g.moveTo(x + b * 2 - 2, y);
+        g.lineTo(x + b * 2 - 2 + Math.cos(a) * len, y + Math.sin(a) * len);
+        g.stroke();
+      }
+    }
+    // pebbles
+    for (let i = 0; i < 220; i++) {
+      g.fillStyle = 'rgba(70,74,78,' + (0.10 + rnd() * 0.14).toFixed(2) + ')';
+      g.beginPath();
+      g.arc(rnd() * 1024, rnd() * 1024, 0.8 + rnd() * 1.8, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(2, 2);
+    return t;
+  }
+
+  function radialTex(r, gCol, a0, aMid) {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const g = c.getContext('2d');
+    const gr = g.createRadialGradient(64, 64, 2, 64, 64, 62);
+    gr.addColorStop(0.0, 'rgba(' + gCol + ',' + a0 + ')');
+    gr.addColorStop(0.45, 'rgba(' + gCol + ',' + aMid + ')');
+    gr.addColorStop(1.0, 'rgba(' + gCol + ',0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 128, 128);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+
+  /* ---------------- build ---------------- */
+  function build(scene, camera, ARENA, colliders, solidMeshes) {
+    const rng = mulberry32(0x5EED2026);
+    const placer = makePlacer(colliders, ARENA, rng);
+
+    /* ---- 1. gradient night-sky dome (fog:false, drawn first) ---- */
+    const domeGeo = new THREE.SphereGeometry(250, 32, 16);
+    const domeMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      fog: false,
+      vertexShader: [
+        'varying vec3 vDir;',
+        'void main() {',
+        '  vDir = normalize(position);',
+        '  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);',
+        '}'
+      ].join('\n'),
+      fragmentShader: [
+        'varying vec3 vDir;',
+        'void main() {',
+        '  float h = clamp(vDir.y * 0.5 + 0.5, 0.0, 1.0);',
+        '  vec3 top = vec3(0.012, 0.016, 0.035);',
+        '  vec3 mid = vec3(0.030, 0.045, 0.085);',
+        '  vec3 hor = vec3(0.055, 0.085, 0.120);',
+        '  vec3 col = mix(mid, top, smoothstep(0.52, 0.95, h));',
+        '  col = mix(hor, col, smoothstep(0.46, 0.62, h));',
+        '  float band = exp(-abs(vDir.y) * 7.0);',
+        '  col += vec3(0.030, 0.050, 0.070) * band;',
+        '  gl_FragColor = vec4(col, 1.0);',
+        '}'
+      ].join('\n')
+    });
+    const dome = new THREE.Mesh(domeGeo, domeMat);
+    dome.renderOrder = -1;
+    scene.add(dome);
+
+    /* ---- 2. moon disc + soft glow (fog:false, inside dome) ---- */
+    // elevation ~27° so the moon stays inside the default view frustum
+    const moonPos = new THREE.Vector3(-0.55, 0.42, -0.56).normalize().multiplyScalar(235);
+
+    const moonMat = new THREE.MeshBasicMaterial({ color: 0xdfe4ee, fog: false });
+    const moon = new THREE.Mesh(new THREE.CircleGeometry(9, 24), moonMat);
+    moon.position.copy(moonPos);
+    moon.lookAt(0, 0, 0);
+    moon.renderOrder = 2;
+    scene.add(moon);
+
+    const glowMat = new THREE.SpriteMaterial({
+      map: radialTex(0, '226,232,244', 0.9, 0.30),
+      color: 0xaab6d4,
+      transparent: true, opacity: 0.55,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false, fog: false
+    });
+    const moonGlow = new THREE.Sprite(glowMat);
+    moonGlow.position.copy(moonPos);
+    moonGlow.scale.set(60, 60, 1);
+    moonGlow.renderOrder = 1;
+    scene.add(moonGlow);
+
+    /* ---- 3. ground detail overlay (transparent, fog-aware) ---- */
+    // Lambert (not Basic) so the overlay is lit by the flashlight and lamps —
+    // a Basic overlay would sit unlit on top and mute every light pool below it.
+    const gOverlayMat = new THREE.MeshLambertMaterial({
+      map: groundTex(rng),
+      transparent: true,
+      opacity: 0.9,
+      depthWrite: false
+    });
+    const gOverlay = new THREE.Mesh(new THREE.PlaneGeometry(150, 150), gOverlayMat);
+    gOverlay.rotation.x = -Math.PI / 2;
+    gOverlay.position.y = 0.02;
+    gOverlay.renderOrder = 1;
+    scene.add(gOverlay);
+
+    /* ---- 4. street lamps: shared merged pole+arm geo, 4 warm PointLights ---- */
+    // pole (h 5.4) + arm along +X, merged into ONE geometry shared by all lamps
+    const poleCyl = new THREE.CylinderGeometry(0.09, 0.14, 5.4, 6);
+    const armCyl = new THREE.CylinderGeometry(0.06, 0.06, 1.2, 5);
+    const lampGeo = mergeParts([
+      { geo: poleCyl, m: xform(0, 2.7, 0, 0, 0, 0, 1, 1, 1) },
+      { geo: armCyl, m: xform(0.55, 5.25, 0, 0, 0, -Math.PI / 2, 1, 1, 1) }
+    ]);
+    poleCyl.dispose(); armCyl.dispose();
+    const poleMat = new THREE.MeshLambertMaterial({ color: 0x2a2e33 });
+    const headGeo = new THREE.BoxGeometry(0.5, 0.22, 0.34);
+
+    const lampAngles = [0.4, 2.0, 3.6, 5.1];
+    let lampCount = 0;
+    for (let i = 0; i < lampAngles.length; i++) {
+      // candidate ring positions; first one that clears colliders wins
+      let spot = null;
+      for (let k = 0; k < 20 && !spot; k++) {
+        const a = lampAngles[i] + k * 0.31;
+        const d = 15 + (i % 2) * 7;
+        const x = Math.cos(a) * d, z = Math.sin(a) * d;
+        if (placer.ok(x, z, 0.6, 0.8)) { placer.mark(x, z, 0.6); spot = { x: x, z: z }; }
+      }
+      if (!spot) continue;
+
+      const grp = new THREE.Group();
+      grp.position.set(spot.x, 0, spot.z);
+      // rotate group so local +X (arm direction) points at arena centre
+      grp.rotation.y = Math.atan2(spot.z, -spot.x);
+
+      const poleArm = new THREE.Mesh(lampGeo, poleMat);
+      grp.add(poleArm);
+      solidMeshes.push(poleArm);
+
+      const headMat = new THREE.MeshLambertMaterial({
+        color: 0x3a3226,
+        emissive: 0xffb066,
+        emissiveIntensity: 0.9
+      });
+      const head = new THREE.Mesh(headGeo, headMat);
+      head.position.set(1.05, 5.12, 0);
+      grp.add(head);
+
+      const light = new THREE.PointLight(0xffa95e, 34, 16, 1.8);
+      light.position.set(1.05, 4.9, 0);
+      grp.add(light);
+
+      scene.add(grp);
+      colliders.push({ x: spot.x, z: spot.z, hw: 0.35, hd: 0.35 });
+      lamps.push({ light: light, mat: headMat, base: 34, phase: i * 1.7 + 0.4, speed: 5 + i * 1.3 });
+      lampCount++;
+    }
+
+    /* ---- 5. cover: concrete barriers (shared geo+mat) ---- */
+    const barGeo = new THREE.BoxGeometry(2.4, 1.05, 0.85);
+    const barMat = new THREE.MeshLambertMaterial({ color: 0x565b60 });
+    for (let i = 0; i < 8; i++) {
+      const a = 0.9 + i * 0.82 + rng() * 0.4;
+      const d = 13 + rng() * 11;
+      const x = Math.cos(a) * d, z = Math.sin(a) * d;
+      if (!placer.ok(x, z, 1.4, 0.5)) continue;
+      placer.mark(x, z, 1.4);
+      const rot = rng() * Math.PI;
+      const m = new THREE.Mesh(barGeo, barMat);
+      m.position.set(x, 0.52, z);
+      m.rotation.y = rot;
+      scene.add(m);
+      solidMeshes.push(m);
+      const ca = Math.abs(Math.cos(rot)), sa = Math.abs(Math.sin(rot));
+      colliders.push({ x: x, z: z, hw: ca * 1.2 + sa * 0.425, hd: sa * 1.2 + ca * 0.425 });
+    }
+
+    /* ---- 6. cover: rubble piles (one merged geo shared, 1 draw each) ---- */
+    const rubCyl = new THREE.IcosahedronGeometry(0.62, 0);
+    const rubGeo = mergeParts([
+      { geo: rubCyl, m: xform(0, 0.34, 0, 0.4, 0.8, 0.2, 1.1, 0.85, 1.0) },
+      { geo: rubCyl, m: xform(0.55, 0.30, 0.25, 1.1, 0.3, 0.9, 0.8, 0.7, 0.8) },
+      { geo: rubCyl, m: xform(-0.45, 0.28, -0.3, 0.7, 1.4, 0.5, 0.7, 0.65, 0.75) }
+    ]);
+    rubCyl.dispose();
+    const rubMat = new THREE.MeshLambertMaterial({ color: 0x4a4d52 });
+    for (let i = 0; i < 6; i++) {
+      const p = placer.find(11, 6, 1.6, 0.6);
+      if (!p) continue;
+      const m = new THREE.Mesh(rubGeo, rubMat);
+      m.position.set(p.x, 0, p.z);
+      m.rotation.y = rng() * Math.PI * 2;
+      const s = 0.85 + rng() * 0.4;
+      m.scale.set(s, s * (0.8 + rng() * 0.3), s);
+      scene.add(m);
+      solidMeshes.push(m);
+      colliders.push({ x: p.x, z: p.z, hw: 1.4 * s, hd: 1.4 * s });
+    }
+
+    /* ---- 7. cover: two dumped cars (shared geoms, per-car tint) ---- */
+    const carBodyGeo = new THREE.BoxGeometry(3.9, 0.85, 1.8);
+    const carCabGeo = new THREE.BoxGeometry(1.9, 0.62, 1.6);
+    const carTints = [0x39424e, 0x4a3f38];
+    for (let i = 0; i < 2; i++) {
+      const a = 1.15 + i * 3.2 + rng() * 0.3;
+      const d = 20 + rng() * 4;
+      const x = Math.cos(a) * d, z = Math.sin(a) * d;
+      if (!placer.ok(x, z, 2.2, 0.8)) continue;
+      placer.mark(x, z, 2.2);
+
+      const grp = new THREE.Group();
+      grp.position.set(x, 0, z);
+      grp.rotation.y = a + 0.7 + rng() * 0.4;
+      // slight sag/tilt like a dumped vehicle
+      grp.rotation.z = (rng() - 0.5) * 0.08;
+
+      const bodyMat = new THREE.MeshLambertMaterial({ color: carTints[i] });
+      const body = new THREE.Mesh(carBodyGeo, bodyMat);
+      body.position.y = 0.62;
+      grp.add(body);
+      solidMeshes.push(body);
+
+      const cab = new THREE.Mesh(carCabGeo, bodyMat);
+      cab.position.set(-0.25, 1.32, 0);
+      grp.add(cab);
+      solidMeshes.push(cab);
+
+      scene.add(grp);
+
+      // rotated footprint AABB (car ~3.9 x 1.8)
+      const rot = grp.rotation.y;
+      const ca = Math.abs(Math.cos(rot)), sa = Math.abs(Math.sin(rot));
+      colliders.push({ x: x, z: z, hw: ca * 1.95 + sa * 0.9, hd: sa * 1.95 + ca * 0.9 });
+    }
+
+    /* ---- 8. drifting ground mist (cheap alpha sprites) ---- */
+    const mistMat = new THREE.SpriteMaterial({
+      map: radialTex(0, '190,205,220', 0.55, 0.22),
+      color: 0x8fa0b4,
+      transparent: true,
+      depthWrite: false,
+      fog: true
+    });
+    for (let i = 0; i < 6; i++) {
+      const mat = mistMat.clone(); // per-sprite opacity animation
+      mat.opacity = 0.09 + (i % 3) * 0.03;
+      const s = new THREE.Sprite(mat);
+      const bx = Math.cos(i * 1.9 + 0.5) * (14 + i * 6);
+      const bz = Math.sin(i * 2.3 + 1.1) * (14 + i * 6);
+      s.position.set(bx, 1.4 + (i % 3) * 0.5, bz);
+      const sc = 16 + (i % 4) * 6;
+      s.scale.set(sc, sc * 0.55, 1);
+      scene.add(s);
+      mists.push({ sprite: s, bx: bx, bz: bz, sp: 0.25 + (i % 3) * 0.12, ph: i * 2.1 });
+    }
+
+    /* ---- 9. subtle volumetric flashlight cone (scene-attached, tracks camera) ---- */
+    if (camera) {
+      fxCamera = camera;
+      coneMat = new THREE.MeshBasicMaterial({
+        color: 0xffd9a0,
+        transparent: true,
+        opacity: 0.05,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        fog: false
+      });
+      const coneGeo = new THREE.ConeGeometry(2.4, 20, 16, 1, true);
+      // bake orientation: apex at origin, cone widens toward -Z (camera forward)
+      // rotateX(+90°) maps +Y->+Z, so apex lands at +Z; shift back by half length
+      coneGeo.rotateX(Math.PI / 2);
+      coneGeo.translate(0, 0, -10);
+      cone = new THREE.Mesh(coneGeo, coneMat);
+      cone.renderOrder = 999;
+      cone.frustumCulled = false;
+      scene.add(cone);
+    }
+
+    /* ---- 10. soften host fog slightly for readability (same color) ---- */
+    if (scene.fog && scene.fog.isFogExp2) {
+      scene.fog = new THREE.FogExp2(scene.fog.color.getHex(), 0.024);
+    }
+
+    added = true;
+  }
+
+  /* ---------------- public interface ---------------- */
+  function enhance(opts) {
+    if (added || !opts || !opts.scene) return;
+    build(
+      opts.scene,
+      opts.camera || null,
+      opts.ARENA || 60,
+      opts.colliders || [],
+      opts.solidMeshes || []
+    );
+  }
+
+  function update(dt, elapsed) {
+    if (!added) return;
+    const t = elapsed || 0;
+
+    // lamp flicker: gentle breathing + rare stutter dip
+    for (let i = 0; i < lamps.length; i++) {
+      const L = lamps[i];
+      let f = 0.86
+        + 0.10 * Math.sin(t * L.speed + L.phase)
+        + 0.05 * Math.sin(t * (L.speed * 2.7) + L.phase * 1.9);
+      if (Math.sin(t * 0.9 + L.phase * 3.1) > 0.985) f *= 0.45;
+      L.light.intensity = L.base * f;
+      L.mat.emissiveIntensity = 0.55 + 0.45 * f;
+    }
+
+    // mist drift + slow opacity swell
+    for (let i = 0; i < mists.length; i++) {
+      const M = mists[i];
+      const s = M.sprite;
+      s.position.x = M.bx + Math.sin(t * M.sp + M.ph) * 4.5;
+      s.position.z = M.bz + Math.cos(t * M.sp * 0.8 + M.ph) * 3.5;
+      s.material.opacity = 0.11 + 0.05 * (0.5 + 0.5 * Math.sin(t * 0.3 + M.ph));
+    }
+
+    // faint cone shimmer + keep cone glued to the camera
+    if (cone && fxCamera) {
+      cone.position.copy(fxCamera.position);
+      cone.quaternion.copy(fxCamera.quaternion);
+    }
+    if (coneMat) {
+      coneMat.opacity = 0.045 + 0.012 * Math.sin(t * 1.7);
+    }
+  }
+
+  return { enhance: enhance, update: update };
+})();
+
+/* =====================================================================
+   SECTION 2c — DETAIL FX  (delegated module: sandbags, drums, pallets,
+   debris, litter, trash bags, ember motes — all instanced)
+   ===================================================================== */
+// DetailFX — environmental detail module for the night zombie FPS arena.
+// Adds instanced static clutter (sandbags, drums, pallets, debris, litter)
+// plus a cheap ember/dust Points system. No new lights, no shadows, no addons.
+const DetailFX = (() => {
+  let added = false;
+  let pulse = null; // ember cloud animated in update()
+
+  // ---- seeded RNG (mulberry32) ----
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // ---- helpers ----
+  function canvasTexture(size, draw) {
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    draw(c.getContext('2d'), size);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+
+  // Rejection-sample a position: >9m from origin, inside |x|,|z| <= ARENA-2,
+  // and footprint (radius r) clears every existing collider by 1.2m.
+  function makePlacement(rng, ARENA, colliders) {
+    return function place(r) {
+      for (let i = 0; i < 40; i++) {
+        const x = (rng() * 2 - 1) * (ARENA - 2);
+        const z = (rng() * 2 - 1) * (ARENA - 2);
+        if (x * x + z * z < 81) continue; // 9m spawn exclusion
+        let ok = true;
+        for (let j = 0; j < colliders.length; j++) {
+          const c = colliders[j];
+          const dx = Math.abs(x - c.x) - c.hw - r;
+          const dz = Math.abs(z - c.z) - c.hd - r;
+          const d = Math.max(dx, dz);
+          const overlap = dx < 0 && dz < 0;
+          if (overlap || d < 1.2) { ok = false; break; }
+        }
+        if (ok) return { x, z };
+      }
+      return null;
+    };
+  }
+
+  // Place one prop instance: returns position or null if sampling failed.
+  const _m4 = new THREE.Matrix4();
+  const _q = new THREE.Quaternion();
+  const _e = new THREE.Euler();
+  const _s = new THREE.Vector3();
+  const _p = new THREE.Vector3();
+
+  function setInstance(im, idx, x, y, z, rx, ry, rz, sx, sy, sz) {
+    _e.set(rx, ry, rz);
+    _q.setFromEuler(_e);
+    _p.set(x, y, z);
+    _s.set(sx, sy, sz);
+    _m4.compose(_p, _q, _s);
+    im.setMatrixAt(idx, _m4);
+  }
+
+  function enhance({ scene, camera, ARENA, colliders, solidMeshes }) {
+    if (added) return;
+    if (!scene || !ARENA) return;
+    added = true;
+
+    const rng = mulberry32(0x2F6A17);
+    const place = makePlacement(rng, ARENA, colliders);
+
+    // ============================================================
+    // 1. Sandbag walls — instanced squashed capsules, stacked piles
+    // ============================================================
+    const bagTex = canvasTexture(64, (ctx, s) => {
+      ctx.fillStyle = '#8a7a55';
+      ctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 260; i++) {
+        ctx.fillStyle = 'rgba(60,50,30,' + (0.08 + rng() * 0.12) + ')';
+        ctx.fillRect(rng() * s, rng() * s, 2, 2);
+      }
+    });
+    const bagMat = new THREE.MeshLambertMaterial({ map: bagTex, color: 0xb0a070 });
+    const BAG_MAX = 120;
+    const bagGeo = new THREE.CapsuleGeometry(0.28, 0.35, 3, 8);
+    const bags = new THREE.InstancedMesh(bagGeo, bagMat, BAG_MAX);
+    bags.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+    let bagCount = 0;
+    for (let pile = 0; pile < 7; pile++) {
+      const p = place(0.9);
+      if (!p) continue;
+      colliders.push({ x: p.x, z: p.z, hw: 0.95, hd: 0.65 });
+      const yaw = rng() * Math.PI * 2;
+      const rows = 2 + Math.floor(rng() * 2); // 2-3 rows
+      for (let row = 0; row < rows && bagCount < BAG_MAX; row++) {
+        const n = 3 - (row === rows - 1 ? 1 : 0);
+        for (let b = 0; b < n && bagCount < BAG_MAX; b++) {
+          const off = (b - (n - 1) / 2) * 0.52 + (rng() - 0.5) * 0.08;
+          const lx = Math.cos(yaw) * off + (rng() - 0.5) * 0.05;
+          const lz = Math.sin(yaw) * off + (rng() - 0.5) * 0.05;
+          setInstance(bags, bagCount,
+            p.x + lx, 0.24 + row * 0.34, p.z + lz,
+            Math.PI / 2 + (rng() - 0.5) * 0.25, yaw + (rng() - 0.5) * 0.2, 0,
+            1, 1, 1);
+          bagCount++;
+        }
+      }
+    }
+    bags.count = bagCount;
+    bags.instanceMatrix.needsUpdate = true;
+    scene.add(bags);
+    solidMeshes.push(bags);
+
+    // ============================================================
+    // 2. Oil drums — instanced cylinders, some tipped over
+    // ============================================================
+    const drumTex = canvasTexture(64, (ctx, s) => {
+      ctx.fillStyle = '#5a3226';
+      ctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 40; i++) {
+        ctx.fillStyle = 'rgba(30,15,10,' + (0.2 + rng() * 0.3) + ')';
+        ctx.beginPath();
+        ctx.arc(rng() * s, rng() * s, 2 + rng() * 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(20,10,8,0.5)';
+      ctx.fillRect(0, s * 0.3, s, 3);
+      ctx.fillRect(0, s * 0.66, s, 3);
+    });
+    const drumMat = new THREE.MeshLambertMaterial({ map: drumTex });
+    const DRUM_MAX = 10;
+    const drumGeo = new THREE.CylinderGeometry(0.38, 0.38, 1.0, 12);
+    const drums = new THREE.InstancedMesh(drumGeo, drumMat, DRUM_MAX);
+    drums.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+    let drumCount = 0;
+    for (let i = 0; i < DRUM_MAX; i++) {
+      const p = place(0.55);
+      if (!p) continue;
+      colliders.push({ x: p.x, z: p.z, hw: 0.5, hd: 0.5 });
+      const tipped = rng() < 0.3;
+      const yaw = rng() * Math.PI * 2;
+      if (tipped) {
+        setInstance(drums, drumCount, p.x, 0.38, p.z,
+          Math.PI / 2, yaw, 0, 1, 1, 1);
+      } else {
+        setInstance(drums, drumCount, p.x, 0.5, p.z, 0, yaw, 0, 1, 1, 1);
+      }
+      drumCount++;
+    }
+    drums.count = drumCount;
+    drums.instanceMatrix.needsUpdate = true;
+    scene.add(drums);
+    solidMeshes.push(drums);
+
+    // ============================================================
+    // 3. Wooden pallets — flat instanced boxes, some stacked
+    // ============================================================
+    const woodTex = canvasTexture(64, (ctx, s) => {
+      ctx.fillStyle = '#6b5232';
+      ctx.fillRect(0, 0, s, s);
+      ctx.strokeStyle = 'rgba(35,25,12,0.7)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 5; i++) {
+        const y = (i + 0.5) * (s / 5);
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(s, y); ctx.stroke();
+      }
+      for (let i = 0; i < 80; i++) {
+        ctx.fillStyle = 'rgba(40,28,14,' + (0.1 + rng() * 0.15) + ')';
+        ctx.fillRect(rng() * s, rng() * s, 3, 1);
+      }
+    });
+    const woodMat = new THREE.MeshLambertMaterial({ map: woodTex });
+    const PAL_MAX = 14;
+    const palGeo = new THREE.BoxGeometry(1.2, 0.14, 1.0);
+    const pallets = new THREE.InstancedMesh(palGeo, woodMat, PAL_MAX);
+    pallets.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+    let palCount = 0;
+    for (let i = 0; i < PAL_MAX; i++) {
+      const p = place(0.7);
+      if (!p) continue;
+      const yaw = rng() * Math.PI * 2;
+      const stack = rng() < 0.4 ? 2 : 1;
+      for (let k = 0; k < stack && palCount < PAL_MAX; k++) {
+        setInstance(pallets, palCount,
+          p.x + (rng() - 0.5) * 0.1, 0.07 + k * 0.15, p.z + (rng() - 0.5) * 0.1,
+          (rng() - 0.5) * 0.08, yaw, (rng() - 0.5) * 0.08, 1, 1, 1);
+        palCount++;
+      }
+      if (stack === 2) colliders.push({ x: p.x, z: p.z, hw: 0.7, hd: 0.6 });
+    }
+    pallets.count = palCount;
+    pallets.instanceMatrix.needsUpdate = true;
+    scene.add(pallets);
+    // pallets are low enough to walk onto — not added to solidMeshes
+
+    // ============================================================
+    // 4. Debris rocks — instanced dodecahedrons, non-solid decor
+    // ============================================================
+    const rockTex = canvasTexture(32, (ctx, s) => {
+      ctx.fillStyle = '#5c5c60';
+      ctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 120; i++) {
+        const v = 40 + Math.floor(rng() * 50);
+        ctx.fillStyle = 'rgba(' + v + ',' + v + ',' + (v + 5) + ',0.5)';
+        ctx.fillRect(rng() * s, rng() * s, 2, 2);
+      }
+    });
+    const rockMat = new THREE.MeshLambertMaterial({ map: rockTex });
+    const ROCK_MAX = 40;
+    const rockGeo = new THREE.DodecahedronGeometry(0.22, 0);
+    const rocks = new THREE.InstancedMesh(rockGeo, rockMat, ROCK_MAX);
+    rocks.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+    let rockCount = 0;
+    for (let i = 0; i < ROCK_MAX; i++) {
+      const p = place(0.3);
+      if (!p) continue;
+      const sc = 0.5 + rng() * 1.1;
+      setInstance(rocks, rockCount, p.x, 0.1 * sc, p.z,
+        rng() * Math.PI, rng() * Math.PI, rng() * Math.PI, sc, sc * 0.7, sc);
+      rockCount++;
+    }
+    rocks.count = rockCount;
+    rocks.instanceMatrix.needsUpdate = true;
+    scene.add(rocks);
+
+    // ============================================================
+    // 5. Paper / litter scraps — tiny instanced planes, non-solid
+    // ============================================================
+    const litterTex = canvasTexture(32, (ctx, s) => {
+      ctx.fillStyle = '#b8b2a0';
+      ctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 60; i++) {
+        ctx.fillStyle = 'rgba(90,85,70,' + (0.1 + rng() * 0.2) + ')';
+        ctx.fillRect(rng() * s, rng() * s, 2, 1);
+      }
+    });
+    const litterMat = new THREE.MeshLambertMaterial({
+      map: litterTex, side: THREE.DoubleSide
+    });
+    const LIT_MAX = 50;
+    const litGeo = new THREE.PlaneGeometry(0.22, 0.16);
+    const litter = new THREE.InstancedMesh(litGeo, litterMat, LIT_MAX);
+    litter.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+    let litCount = 0;
+    for (let i = 0; i < LIT_MAX; i++) {
+      const p = place(0.2);
+      if (!p) continue;
+      setInstance(litter, litCount, p.x, 0.03, p.z,
+        -Math.PI / 2 + (rng() - 0.5) * 0.3, rng() * Math.PI * 2, 0,
+        0.7 + rng() * 0.8, 0.7 + rng() * 0.8, 1);
+      litCount++;
+    }
+    litter.count = litCount;
+    litter.instanceMatrix.needsUpdate = true;
+    scene.add(litter);
+
+    // ============================================================
+    // 6. Trash bags — instanced squashed spheres, non-solid
+    // ============================================================
+    const bagBlackMat = new THREE.MeshLambertMaterial({ color: 0x1a1a1e });
+    const TB_MAX = 18;
+    const tbGeo = new THREE.SphereGeometry(0.35, 8, 6);
+    const trashBags = new THREE.InstancedMesh(tbGeo, bagBlackMat, TB_MAX);
+    trashBags.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+    let tbCount = 0;
+    for (let i = 0; i < TB_MAX; i++) {
+      const p = place(0.45);
+      if (!p) continue;
+      const sc = 0.7 + rng() * 0.6;
+      setInstance(trashBags, tbCount, p.x, 0.22 * sc, p.z,
+        0, rng() * Math.PI * 2, 0, sc, sc * 0.75, sc);
+      tbCount++;
+    }
+    trashBags.count = tbCount;
+    trashBags.instanceMatrix.needsUpdate = true;
+    scene.add(trashBags);
+
+    // ============================================================
+    // 7. Ember/dust motes — one additive Points cloud, gently pulsing.
+    //    Single draw call, no lights; the only animated element.
+    // ============================================================
+    const EMBERS = 60;
+    const pos = new Float32Array(EMBERS * 3);
+    for (let i = 0; i < EMBERS; i++) {
+      let px, pz;
+      do {
+        px = (rng() * 2 - 1) * (ARENA - 3);
+        pz = (rng() * 2 - 1) * (ARENA - 3);
+      } while (px * px + pz * pz < 100); // keep spawn area clean
+      pos[i * 3] = px;
+      pos[i * 3 + 1] = 0.4 + rng() * 2.2;
+      pos[i * 3 + 2] = pz;
+    }
+    const emberGeo = new THREE.BufferGeometry();
+    emberGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const dotTex = canvasTexture(32, (ctx, s) => {
+      const g = ctx.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+      g.addColorStop(0, 'rgba(255,200,120,1)');
+      g.addColorStop(0.4, 'rgba(255,140,60,0.5)');
+      g.addColorStop(1, 'rgba(255,120,40,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, s, s);
+    });
+    const emberMat = new THREE.PointsMaterial({
+      size: 0.12,
+      map: dotTex,
+      transparent: true,
+      opacity: 0.5,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      color: 0xffa050
+    });
+    const embers = new THREE.Points(emberGeo, emberMat);
+    scene.add(embers);
+
+    // small state for the pulse
+    pulse = { mat: emberMat, points: embers };
+  }
+
+  function update(dt, elapsed) {
+    if (!added || !pulse) return;
+    // cheap slow flicker/pulse on the ember cloud
+    pulse.mat.opacity = 0.35 + 0.2 * (0.5 + 0.5 * Math.sin(elapsed * 1.7))
+      * (0.8 + 0.2 * Math.sin(elapsed * 4.3));
+    pulse.points.rotation.y = elapsed * 0.01; // very slow drift
+  }
+
+  return { enhance, update };
+})();
+
+/* =====================================================================
+   SECTION 3 — SETUP (renderer, scene, camera, lights, flashlight)
+   ===================================================================== */
+const canvas = document.createElement('canvas');
+document.body.appendChild(canvas);
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, powerPreference:'high-performance' });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x05070c);            // dark night sky
+scene.fog = new THREE.FogExp2(0x05070c, 0.028);          // heavy fog for atmosphere + perf
+
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 300);
+camera.position.set(0, 1.7, 0);
+
+// Dim ambient + moonlight
+scene.add(new THREE.AmbientLight(0x223344, 0.75));
+const moon = new THREE.DirectionalLight(0x8899bb, 0.4);
+moon.position.set(-40, 60, -30);
+scene.add(moon);
+
+// Flashlight: SpotLight parented to the camera, aimed forward
+const flashlight = new THREE.SpotLight(0xfff2d0, 90, 45, Math.PI/6.5, 0.45, 1.6);
+flashlight.position.set(0.15, -0.1, 0);
+camera.add(flashlight);
+flashlight.target.position.set(0, 0, -1);
+camera.add(flashlight.target);
+scene.add(camera);
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+/* =====================================================================
+   SECTION 4 — WORLD (arena floor, walls, buildings, crates, trees)
+   ===================================================================== */
+const ARENA = 60;                       // half-size of the playable square
+const colliders = [];                   // 2D AABBs: {x, z, hw, hd} (x/z = centre, hw/hd = half extents)
+const solidMeshes = [];                 // meshes bullets can hit (for impact FX / blocking)
+
+// --- Ground: large plane with procedurally generated noise texture ---
+function makeGroundTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#1a1d16'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 9000; i++) {       // dirt/grass speckle
+    const v = 20 + Math.random()*26;
+    g.fillStyle = `rgb(${v*0.9|0},${v|0},${v*0.7|0})`;
+    g.fillRect(Math.random()*256, Math.random()*256, 2, 2);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(24, 24);
+  return tex;
+}
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(ARENA*2 + 40, ARENA*2 + 40),
+  new THREE.MeshLambertMaterial({ map: makeGroundTexture() })
+);
+ground.rotation.x = -Math.PI/2;
+scene.add(ground); solidMeshes.push(ground);
+
+// --- Perimeter walls ---
+const wallMat = new THREE.MeshLambertMaterial({ color: 0x3a3f44 });
+function addWall(x, z, w, d) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, 6, d), wallMat);
+  m.position.set(x, 3, z);
+  scene.add(m); solidMeshes.push(m);
+  colliders.push({ x, z, hw: w/2, hd: d/2 });
+}
+addWall(0, -ARENA, ARENA*2 + 4, 2);
+addWall(0,  ARENA, ARENA*2 + 4, 2);
+addWall(-ARENA, 0, 2, ARENA*2 + 4);
+addWall( ARENA, 0, 2, ARENA*2 + 4);
+
+// --- Buildings (cover) with simple lit-window texture ---
+function makeBuildingTexture() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#2b2e33'; g.fillRect(0, 0, 128, 128);
+  for (let y = 8; y < 120; y += 24) for (let x = 8; x < 120; x += 24) {
+    g.fillStyle = Math.random() < 0.25 ? '#5c4a2e' : '#14161a';  // a few dim windows
+    g.fillRect(x, y, 14, 16);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+const buildingMat = new THREE.MeshLambertMaterial({ map: makeBuildingTexture() });
+const BUILDINGS = [
+  { x:-28, z:-22, w:14, d:10, h:9 }, { x: 26, z:-26, w:10, d:14, h:7 },
+  { x:-30, z: 24, w:12, d:12, h:11 }, { x: 30, z: 22, w:14, d:9,  h:6 },
+  { x:  0, z:-34, w:16, d:8,  h:8 }, { x:  2, z: 32, w:10, d:10, h:10 },
+];
+for (const b of BUILDINGS) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), buildingMat);
+  m.position.set(b.x, b.h/2, b.z);
+  scene.add(m); solidMeshes.push(m);
+  colliders.push({ x:b.x, z:b.z, hw:b.w/2, hd:b.d/2 });
+}
+
+// --- Crates (shared geometry + material, instanced via clone of shared mesh) ---
+const crateGeo = new THREE.BoxGeometry(1.6, 1.6, 1.6);
+const crateMat = new THREE.MeshLambertMaterial({ color: 0x6d4c2f });
+const CRATE_POS = [
+  [-8, -6], [9, 4], [-14, 12], [16, -10], [4, 18], [-20, -14],
+  [22, 8], [-4, -20], [12, 24], [-24, 2], [28, -4], [-12, 28],
+];
+for (const [x, z] of CRATE_POS) {
+  const m = new THREE.Mesh(crateGeo, crateMat);
+  m.position.set(x, 0.8, z);
+  m.rotation.y = Math.random()*Math.PI;
+  scene.add(m); solidMeshes.push(m);
+  colliders.push({ x, z, hw: 1.15, hd: 1.15 });
+}
+
+// --- Trees (trunk + cone foliage, shared geos/mats) ---
+const trunkGeo = new THREE.CylinderGeometry(0.25, 0.4, 3, 6);
+const trunkMat = new THREE.MeshLambertMaterial({ color: 0x4a3623 });
+const leafGeo = new THREE.ConeGeometry(1.8, 4.5, 7);
+const leafMat = new THREE.MeshLambertMaterial({ color: 0x1e3320 });
+for (let i = 0; i < 22; i++) {
+  const x = (Math.random()*2 - 1) * (ARENA - 6);
+  const z = (Math.random()*2 - 1) * (ARENA - 6);
+  if (Math.hypot(x, z) < 10) continue;                 // keep spawn area clear
+  const t = new THREE.Mesh(trunkGeo, trunkMat); t.position.set(x, 1.5, z); scene.add(t);
+  const l = new THREE.Mesh(leafGeo, leafMat);   l.position.set(x, 4.8, z); scene.add(l);
+  colliders.push({ x, z, hw: 0.5, hd: 0.5 });
+}
+
+// --- Stars (cheap Points dome) ---
+{
+  const n = 600, pos = new Float32Array(n*3);
+  for (let i = 0; i < n; i++) {
+    const th = Math.random()*Math.PI*2, ph = Math.random()*Math.PI*0.45;
+    const r = 220;
+    pos[i*3]   = r*Math.sin(ph)*Math.cos(th);
+    pos[i*3+1] = r*Math.cos(ph) + 10;
+    pos[i*3+2] = r*Math.sin(ph)*Math.sin(th);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color:0x8899aa, size:0.7, fog:false })));
+}
+
+// --- Graphics enhancement pass: sky dome, moon, lamps, cover props, mist ---
+// Must run AFTER the world is built so colliders/solidMeshes are populated.
+GraphicsFX.enhance({ scene, camera, ARENA, colliders, solidMeshes });
+// --- Detail pass: sandbags, drums, pallets, debris, litter, ember motes ---
+DetailFX.enhance({ scene, camera, ARENA, colliders, solidMeshes });
+
+/* =====================================================================
+   SECTION 5 — INPUT (keyboard, mouse look via Pointer Lock)
+   ===================================================================== */
+// Normalized input actions. Keys are mapped from BOTH the physical position
+// (e.code, layout-independent: the AZERTY 'Z' key IS code 'KeyW') and the
+// typed letter (e.key), so WASD (QWERTY) and ZQSD (AZERTY) both work on any
+// layout, remote-desktop session or browser quirk.
+const keys = { forward:false, back:false, left:false, right:false, sprint:false, jump:false };
+let yaw = 0, pitch = 0;                // camera orientation (radians)
+let firing = false;
+let pointerLocked = false;
+
+function applyKey(e, down) {
+  switch (e.code) {
+    case 'KeyW': case 'KeyZ': keys.forward = down; break;
+    case 'KeyS':               keys.back    = down; break;
+    case 'KeyA': case 'KeyQ': keys.left    = down; break;
+    case 'KeyD':               keys.right   = down; break;
+    case 'ShiftLeft': case 'ShiftRight': keys.sprint = down; break;
+    case 'Space': keys.jump = down; if (down) e.preventDefault(); break;
+    case 'KeyR': if (down) tryReload(); break;
+    case 'KeyF': if (down) flashlight.visible = !flashlight.visible; break;
+    case 'KeyE':
+      if (down) {
+        if (state === 'shop') closeShop();
+        else if (state === 'playing') tryOpenShop();
+      }
+      break;
+    case 'Escape': if (down && state === 'shop') closeShop(); break;
+    case 'Digit1': case 'Digit2': case 'Digit3': case 'Digit4':
+      if (down) switchWeapon(WEAPON_ORDER[+e.code.slice(5) - 1]);
+      break;
+  }
+  // Typed-letter fallback (covers layouts where e.code is unreliable)
+  const k = (e.key || '').toLowerCase();
+  if (k === 'w' || k === 'z') keys.forward = down;
+  else if (k === 'a' || k === 'q') keys.left = down;
+  else if (k === 's') keys.back = down;
+  else if (k === 'd') keys.right = down;
+  else if (k >= '1' && k <= '4') { if (down) switchWeapon(WEAPON_ORDER[+k - 1]); }
+}
+
+window.addEventListener('keydown', e => applyKey(e, true));
+window.addEventListener('keyup',   e => applyKey(e, false));
+
+document.addEventListener('pointerlockchange', () => {
+  pointerLocked = document.pointerLockElement === renderer.domElement;
+  // ESC (or any lock loss) during play -> pause, so the player can rejoin with a click
+  if (!pointerLocked && state === 'playing') pauseGame();
+});
+document.addEventListener('pointerlockerror', () => {
+  // Lock request denied (e.g. Chrome's short cooldown right after ESC): pause again,
+  // the player just clicks resume once more.
+  if (state === 'playing') pauseGame();
+});
+document.addEventListener('mousemove', e => {
+  if (!pointerLocked || state !== 'playing') return;
+  const SENS = 0.0022;
+  yaw   -= e.movementX * SENS;
+  pitch -= e.movementY * SENS;
+  pitch = Math.max(-Math.PI/2 + 0.05, Math.min(Math.PI/2 - 0.05, pitch));
+});
+document.addEventListener('mousedown', e => { if (e.button === 0 && pointerLocked) firing = true; });
+document.addEventListener('mouseup',   e => { if (e.button === 0) firing = false; });
+
+/* =====================================================================
+   SECTION 6 — PLAYER (movement, collision, health)
+   ===================================================================== */
+const player = {
+  pos: new THREE.Vector3(0, 0, 0),     // feet position (y=0 on ground)
+  vel: new THREE.Vector3(),
+  yaw: 0, pitch: 0,
+  hp: 100, maxHp: 100,
+  radius: 0.45,
+  eyeHeight: 1.7,
+  onGround: true,
+  bobPhase: 0,
+};
+
+const GRAVITY = 22, JUMP_V = 7.5;
+const WALK = 5.2, SPRINT = 8.6;
+
+// Circle-vs-AABB resolution: push circle out of any overlapping box.
+function resolveCollisions(px, pz, r) {
+  for (const c of colliders) {
+    const dx = px - Math.max(c.x - c.hw, Math.min(px, c.x + c.hw));
+    const dz = pz - Math.max(c.z - c.hd, Math.min(pz, c.z + c.hd));
+    const d2 = dx*dx + dz*dz;
+    if (d2 < r*r && d2 > 1e-9) {
+      const d = Math.sqrt(d2), push = (r - d)/d;
+      px += dx*push; pz += dz*push;
+    } else if (d2 <= 1e-9) {
+      px += r; // degenerate: centre inside box, shove out
+    }
+  }
+  return [px, pz];
+}
+
+function updatePlayer(dt) {
+  // --- desired movement direction in world space (from yaw) ---
+  let fx = 0, fz = 0;
+  if (keys.forward) fz -= 1;
+  if (keys.back) fz += 1;
+  if (keys.left) fx -= 1;
+  if (keys.right) fx += 1;
+  const len = Math.hypot(fx, fz);
+  const speed = keys.sprint ? SPRINT : WALK;
+  if (len > 0) { fx /= len; fz /= len; }
+  // Rotate input into world space. Camera forward at yaw t is (-sin t, -cos t)
+  // (looks down local -Z); right vector is (cos t, -sin t).
+  // W is fz=-1, so world = fx*right + (-fz)*forward.
+  const sin = Math.sin(yaw), cos = Math.cos(yaw);
+  const wx = fx*cos + fz*sin;
+  const wz = -fx*sin + fz*cos;
+
+  player.vel.x = wx * speed;
+  player.vel.z = wz * speed;
+
+  // --- jump & gravity ---
+  if (keys.jump && player.onGround) { player.vel.y = JUMP_V; player.onGround = false; }
+  player.vel.y -= GRAVITY * dt;
+
+  // --- integrate + collide (XZ), clamp to arena ---
+  let nx = player.pos.x + player.vel.x * dt;
+  let nz = player.pos.z + player.vel.z * dt;
+  [nx, nz] = resolveCollisions(nx, nz, player.radius);
+  player.pos.x = Math.max(-ARENA + 1.5, Math.min(ARENA - 1.5, nx));
+  player.pos.z = Math.max(-ARENA + 1.5, Math.min(ARENA - 1.5, nz));
+  player.pos.y += player.vel.y * dt;
+  if (player.pos.y <= 0) { player.pos.y = 0; player.vel.y = 0; player.onGround = true; }
+
+  // --- head bob while walking on ground ---
+  if (len > 0 && player.onGround) player.bobPhase += dt * speed * 1.6;
+  const bob = Math.sin(player.bobPhase) * 0.045;
+
+  camera.position.set(player.pos.x, player.pos.y + player.eyeHeight + bob, player.pos.z);
+  camera.rotation.order = 'YXZ';
+  camera.rotation.y = yaw;
+  camera.rotation.x = pitch;
+
+  // --- camera shake on damage ---
+  if (shakeTime > 0) {
+    shakeTime -= dt;
+    const s = shakeTime * 0.35;
+    camera.position.x += (Math.random()-0.5) * s;
+    camera.position.y += (Math.random()-0.5) * s;
+  }
+}
+
+let shakeTime = 0;
+
+function damagePlayer(amount) {
+  if (state !== 'playing') return;
+  player.hp -= amount;
+  shakeTime = 0.35;
+  flashVignette();
+  SFX.hurt();
+  updateHUD();
+  if (player.hp <= 0) { player.hp = 0; gameOver(); }
+}
+
+/* =====================================================================
+   SECTION 7 — WEAPONS (multi-weapon hitscan system: defs, ammo store,
+   viewmodels, shooting with spread/pellets, recoil, reload)
+   ===================================================================== */
+// Weapon definitions. `price` = unlock cost in kills, paid at the weapon
+// distributor (SECTION 12b). `spread` = random cone half-angle in radians,
+// `pellets` = rays per shot. `auto:false` = one shot per mouse press.
+const WEAPON_DEFS = {
+  rifle:   { name:'RIFLE',   magSize:12, startReserve:96,  fireRate:0.13,  damage:25,  headshotMult:4,   pellets:1, spread:0,     reloadTime:1.4, recoilAmt:1.0, auto:true,  price:0,  muzzleZ:-0.68 },
+  smg:     { name:'SMG',     magSize:32, startReserve:128, fireRate:0.075, damage:15,  headshotMult:3,   pellets:1, spread:0.016, reloadTime:1.7, recoilAmt:0.6, auto:true,  price:20, muzzleZ:-0.58 },
+  shotgun: { name:'SHOTGUN', magSize:6,  startReserve:42,  fireRate:0.9,   damage:13,  headshotMult:2,   pellets:8, spread:0.06,  reloadTime:2.3, recoilAmt:2.4, auto:false, price:35, muzzleZ:-0.80 },
+  sniper:  { name:'SNIPER',  magSize:5,  startReserve:40,  fireRate:1.15,  damage:130, headshotMult:2.5, pellets:1, spread:0.002, reloadTime:2.5, recoilAmt:2.8, auto:false, price:60, muzzleZ:-0.98 },
+};
+const WEAPON_ORDER = ['rifle', 'smg', 'shotgun', 'sniper'];
+
+const ammoStore = {};      // id -> { mag, reserve } — the source of truth
+for (const _id of WEAPON_ORDER) ammoStore[_id] = { mag:WEAPON_DEFS[_id].magSize, reserve:WEAPON_DEFS[_id].startReserve };
+const unlocked  = { rifle:true };   // only the rifle is owned at the start
+let curWeapon = 'rifle';
+let coins = 0;             // spendable kills (distributor currency)
+
+// Live weapon stats. Every existing system (HUD, pickups, waves, reload)
+// keeps reading `weapon.*`; syncWeaponFromStore()/saveWeaponToStore() keep
+// it consistent with the per-weapon store on every switch.
+const weapon = {
+  id:'rifle', name:'RIFLE',
+  mag:12, magSize:12, reserve:96,
+  fireRate:0.13, cooldown:0,
+  reloading:false, reloadTime:1.4, reloadT:0,
+  damage:25, headshotMult:4,
+  pellets:1, spread:0, auto:true, recoilAmt:1, muzzleZ:-0.68,
+  recoil:0,               // visual kick, decays each frame
+};
+let triggerLatch = false;  // semi-auto weapons: one shot per mouse press
+
+function syncWeaponFromStore() {
+  const d = WEAPON_DEFS[curWeapon];
+  const a = ammoStore[curWeapon] || { mag:d.magSize, reserve:d.startReserve };
+  ammoStore[curWeapon] = a;
+  weapon.id = curWeapon; weapon.name = d.name;
+  weapon.mag = a.mag; weapon.reserve = a.reserve;
+  weapon.magSize = d.magSize; weapon.fireRate = d.fireRate;
+  weapon.damage = d.damage; weapon.headshotMult = d.headshotMult;
+  weapon.pellets = d.pellets; weapon.spread = d.spread;
+  weapon.auto = d.auto; weapon.reloadTime = d.reloadTime;
+  weapon.recoilAmt = d.recoilAmt; weapon.muzzleZ = d.muzzleZ;
+  weapon.reloading = false; weapon.reloadT = 0; weapon.cooldown = 0;
+}
+
+function saveWeaponToStore() {
+  const a = ammoStore[curWeapon];
+  if (a) { a.mag = weapon.mag; a.reserve = weapon.reserve; }
+}
+
+function switchWeapon(id) {
+  if (!unlocked[id] || id === curWeapon) return false;
+  saveWeaponToStore();
+  curWeapon = id;
+  syncWeaponFromStore();
+  showWeaponModel();
+  document.getElementById('reload-hint').textContent = '';
+  SFX.swap();
+  showToast(WEAPON_DEFS[id].name, '#9fcfff');
+  updateHUD();
+  if (state === 'shop') renderShop();   // number-key switch while the shop is open
+  return true;
+}
+
+// Full reset on (re)start: every gun back to its starting ammo, rifle only.
+function resetWeaponSystem() {
+  for (const id of WEAPON_ORDER) {
+    const d = WEAPON_DEFS[id];
+    ammoStore[id] = { mag:d.magSize, reserve:d.startReserve };
+    unlocked[id] = (id === 'rifle');
+  }
+  curWeapon = 'rifle';
+  coins = 0;
+  syncWeaponFromStore();
+  showWeaponModel();
+}
+
+// --- viewmodels: one procedural model per weapon, parented to a rig ---
+const gunRig = new THREE.Group();
+gunRig.position.set(0.22, -0.18, -0.45);
+camera.add(gunRig);
+
+const gunModels = {};
+{
+  const mat     = new THREE.MeshLambertMaterial({ color: 0x23262b });
+  const mat2    = new THREE.MeshLambertMaterial({ color: 0x3c4048 });
+  const matWood = new THREE.MeshLambertMaterial({ color: 0x5a4632 });
+
+  function part(geo, m, x, y, z, rx) {
+    const p = new THREE.Mesh(geo, m);
+    p.position.set(x, y, z);
+    if (rx) p.rotation.x = rx;
+    return p;
+  }
+  const cyl = (r1, r2, h, seg) => new THREE.CylinderGeometry(r1, r2, h, seg);
+  const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+
+  // RIFLE — the original model
+  const rifle = new THREE.Group();
+  rifle.add(part(box(0.09, 0.12, 0.55), mat, 0, 0, 0));
+  rifle.add(part(cyl(0.025, 0.025, 0.4, 8), mat2, 0, 0.03, -0.45, Math.PI/2));
+  rifle.add(part(box(0.07, 0.16, 0.09), mat, 0, -0.12, 0.12, 0.3));
+  rifle.add(part(box(0.06, 0.14, 0.1), mat2, 0, -0.1, -0.08));
+  gunModels.rifle = rifle;
+
+  // SMG — compact receiver, short barrel, raked magazine, stock rail
+  const smg = new THREE.Group();
+  smg.add(part(box(0.08, 0.11, 0.42), mat, 0, 0, -0.02));
+  smg.add(part(cyl(0.02, 0.02, 0.28, 8), mat2, 0, 0.025, -0.34, Math.PI/2));
+  smg.add(part(box(0.055, 0.17, 0.09), mat2, 0, -0.11, -0.02, 0.25));
+  smg.add(part(box(0.065, 0.14, 0.08), mat, 0, -0.1, 0.1, 0.3));
+  smg.add(part(box(0.03, 0.05, 0.16), mat2, 0, 0.06, 0.16));
+  gunModels.smg = smg;
+
+  // SHOTGUN — twin tubes, wood pump + grip + stock
+  const sg = new THREE.Group();
+  sg.add(part(box(0.09, 0.11, 0.6), mat, 0, 0, -0.05));
+  sg.add(part(cyl(0.024, 0.024, 0.62, 8), mat2, -0.028, 0.035, -0.35, Math.PI/2));
+  sg.add(part(cyl(0.024, 0.024, 0.62, 8), mat2,  0.028, 0.035, -0.35, Math.PI/2));
+  sg.add(part(box(0.08, 0.06, 0.2), matWood, 0, -0.045, -0.32));
+  sg.add(part(box(0.07, 0.15, 0.1), matWood, 0, -0.1, 0.16, 0.35));
+  sg.add(part(box(0.07, 0.1, 0.18), matWood, 0, -0.02, 0.28));
+  gunModels.shotgun = sg;
+
+  // SNIPER — long barrel, scope, magazine, stock
+  const sn = new THREE.Group();
+  sn.add(part(box(0.08, 0.11, 0.62), mat, 0, 0, 0));
+  sn.add(part(cyl(0.02, 0.02, 0.75, 8), mat2, 0, 0.03, -0.6, Math.PI/2));
+  sn.add(part(cyl(0.035, 0.035, 0.22, 10), mat, 0, 0.1, -0.1, Math.PI/2));
+  sn.add(part(box(0.06, 0.14, 0.09), mat2, 0, -0.1, -0.02));
+  sn.add(part(box(0.07, 0.15, 0.1), mat, 0, -0.12, 0.14, 0.3));
+  sn.add(part(box(0.06, 0.09, 0.2), mat2, 0, -0.01, 0.3));
+  gunModels.sniper = sn;
+
+  for (const id of WEAPON_ORDER) {
+    gunModels[id].visible = (id === 'rifle');
+    gunRig.add(gunModels[id]);
+  }
+}
+
+// Show only the current model; reposition the muzzle FX to its barrel tip.
+function showWeaponModel() {
+  for (const id of WEAPON_ORDER) gunModels[id].visible = (id === curWeapon);
+  muzzleFlash.position.z = weapon.muzzleZ;
+  muzzleLight.position.z = weapon.muzzleZ;
+  const s = 0.35 * (1 + weapon.recoilAmt * 0.25);
+  muzzleFlash.scale.set(s, s, 1);
+}
+
+// --- muzzle flash: additive sprite + point light, shown for ~50ms ---
+const flashTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(32, 32, 2, 32, 32, 30);
+  grad.addColorStop(0, 'rgba(255,240,180,1)');
+  grad.addColorStop(0.4, 'rgba(255,160,40,0.8)');
+  grad.addColorStop(1, 'rgba(255,80,0,0)');
+  g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+const muzzleFlash = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: flashTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true,
+}));
+muzzleFlash.scale.set(0.35, 0.35, 1);
+muzzleFlash.position.set(0, 0.03, -0.68);
+muzzleFlash.visible = false;
+gunRig.add(muzzleFlash);
+const muzzleLight = new THREE.PointLight(0xffaa33, 0, 8, 2);
+muzzleLight.position.copy(muzzleFlash.position);
+gunRig.add(muzzleLight);
+let flashTime = 0;
+
+const raycaster = new THREE.Raycaster();
+const _dir = new THREE.Vector3();
+
+function shoot() {
+  if (weapon.reloading || weapon.cooldown > 0) return;
+  if (!weapon.auto && triggerLatch) return;   // semi-auto: release the mouse to fire again
+  if (weapon.mag <= 0) { SFX.dryFire(); tryReload(); return; }
+
+  weapon.mag--;
+  triggerLatch = true;
+  weapon.cooldown = weapon.fireRate;
+  weapon.recoil = 1;
+  flashTime = 0.05;
+  muzzleFlash.visible = true;
+  muzzleFlash.material.rotation = Math.random()*Math.PI*2;
+  muzzleLight.intensity = 14 + weapon.recoilAmt * 6;
+  if (weapon.pellets > 1) SFX.shootHeavy(); else SFX.shoot();
+
+  // --- hitscan rays from the camera centre (one per pellet, spread cone) ---
+  for (let i = 0; i < weapon.pellets; i++) {
+    camera.getWorldDirection(_dir);
+    if (weapon.spread > 0) {
+      _dir.x += (Math.random()*2-1) * weapon.spread;
+      _dir.y += (Math.random()*2-1) * weapon.spread;
+      _dir.z += (Math.random()*2-1) * weapon.spread;
+      _dir.normalize();
+    }
+    raycaster.set(camera.position, _dir);
+    raycaster.far = 120;
+
+    // Zombies first (they are the priority targets), then world for impact FX
+    const zHits = raycaster.intersectObjects(zombieHitMeshes, false);
+    const wHits = raycaster.intersectObjects(solidMeshes, false);
+    const zh = zHits.length ? zHits[0] : null;
+    const wh = wHits.length ? wHits[0] : null;
+
+    if (zh && (!wh || zh.distance < wh.distance)) {
+      const z = zh.object.userData.zombie;
+      const isHead = zh.object.userData.part === 'head';
+      damageZombie(z, weapon.damage * (isHead ? weapon.headshotMult : 1), zh.point, isHead);
+      showHitmarker(isHead);
+    } else if (wh) {
+      spawnImpact(wh.point, wh.face ? wh.face.normal : null);
+    }
+  }
+  updateHUD();
+}
+
+function tryReload() {
+  if (state !== 'playing' || weapon.reloading) return;
+  if (weapon.mag >= weapon.magSize || weapon.reserve <= 0) return;
+  weapon.reloading = true;
+  weapon.reloadT = weapon.reloadTime;
+  document.getElementById('reload-hint').textContent = 'RELOADING…';
+}
+
+function updateWeapon(dt) {
+  if (weapon.cooldown > 0) weapon.cooldown -= dt;
+  if (!firing) triggerLatch = false;            // re-arm semi-auto weapons
+  if (firing && pointerLocked) shoot();
+
+  // reload progress
+  if (weapon.reloading) {
+    weapon.reloadT -= dt;
+    if (weapon.reloadT <= 0) {
+      const need = weapon.magSize - weapon.mag;
+      const take = Math.min(need, weapon.reserve);
+      weapon.mag += take; weapon.reserve -= take;
+      weapon.reloading = false;
+      saveWeaponToStore();
+      document.getElementById('reload-hint').textContent = '';
+      SFX.reload();
+      updateHUD();
+    }
+  }
+
+  // recoil animation: the rig kicks back/up and returns (scaled per weapon)
+  weapon.recoil = Math.max(0, weapon.recoil - dt*7);
+  const kick = weapon.recoil * 0.09 * weapon.recoilAmt;
+  gunRig.position.z = -0.45 + kick;
+  gunRig.rotation.x = weapon.recoil * 0.18 * weapon.recoilAmt;
+  // reload dip animation
+  if (weapon.reloading) {
+    const p = 1 - weapon.reloadT / weapon.reloadTime;
+    gunRig.rotation.x = -Math.sin(p*Math.PI) * 0.7;
+    gunRig.position.y = -0.18 - Math.sin(p*Math.PI) * 0.12;
+  } else {
+    gunRig.position.y = -0.18;
+  }
+
+  // muzzle flash decay
+  if (flashTime > 0) {
+    flashTime -= dt;
+    if (flashTime <= 0) { muzzleFlash.visible = false; muzzleLight.intensity = 0; }
+    else muzzleLight.intensity = (14 + weapon.recoilAmt * 6) * (flashTime / 0.05);
+  }
+}
+
+/* =====================================================================
+   SECTION 8 — ZOMBIES (spawn, chase, avoid, attack, die)
+   ===================================================================== */
+const zombies = [];            // live zombie records
+const zombieHitMeshes = [];    // flat list of meshes for raycasting
+
+const ZOMBIE_BASE = {
+  hp: 60, speed: 1.6, damage: 12, attackRange: 1.5, attackCd: 1.0,
+};
+
+function spawnZombie(waveNum) {
+  const z = zombieAssets.createZombie();
+  // spawn on a ring around the map edge, away from the player
+  let x, zz, tries = 0;
+  do {
+    const edge = Math.floor(Math.random()*4);
+    const t = (Math.random()*2 - 1) * (ARENA - 4);
+    const m = ARENA - 4 - Math.random()*4;
+    if (edge === 0) { x = t;  zz = -m; }
+    else if (edge === 1) { x = t; zz = m; }
+    else if (edge === 2) { x = -m; zz = t; }
+    else { x = m; zz = t; }
+    tries++;
+  } while (Math.hypot(x - player.pos.x, zz - player.pos.z) < 18 && tries < 12);
+
+  const scale = 1 + (waveNum - 1) * 0.06;           // waves get faster
+  const hpScale = 1 + (waveNum - 1) * 0.12;         // and tankier
+  z.group.position.set(x, 0, zz);
+  scene.add(z.group);
+
+  const rec = {
+    group: z.group, head: z.head, body: z.body,
+    armL: z.armL, armR: z.armR, legL: z.legL, legR: z.legR, phase: z.phase,
+    hp: ZOMBIE_BASE.hp * hpScale,
+    speed: Math.min(ZOMBIE_BASE.speed * scale, 4.2) * (0.85 + Math.random()*0.3),
+    damage: ZOMBIE_BASE.damage + (waveNum - 1)*2,
+    attackTimer: 0,
+    dying: false, dieT: 0,
+    meshes: [],
+  };
+  z.group.traverse(o => { if (o.isMesh) { o.userData.zombie = rec; rec.meshes.push(o); zombieHitMeshes.push(o); } });
+  zombies.push(rec);
+  return rec;
+}
+
+function removeZombie(rec) {
+  scene.remove(rec.group);
+  for (const m of rec.meshes) {
+    const i = zombieHitMeshes.indexOf(m);
+    if (i >= 0) zombieHitMeshes.splice(i, 1);
+  }
+  const i = zombies.indexOf(rec);
+  if (i >= 0) zombies.splice(i, 1);
+}
+
+function damageZombie(rec, amount, point, isHead) {
+  if (rec.dying) return;
+  rec.hp -= amount;
+  spawnImpact(point, null, true);       // blood puff
+  if (rec.hp <= 0) {
+    rec.dying = true;
+    rec.dieT = 0;
+    score += isHead ? 150 : 50;
+    kills++;
+    coins++;                     // kills are the distributor currency
+    SFX.die();
+    // chance to drop a pickup where the zombie fell — ammo is the common
+    // drop; health is deliberately rare (field spawns are rarer still)
+    if (Math.random() < DROP_CHANCE) {
+      spawnPickup(Math.random() < 0.25 ? 'health' : 'ammo',
+                  rec.group.position.x, rec.group.position.z);
+    }
+    updateHUD();
+  } else {
+    SFX.hitmark();
+  }
+}
+
+// Simple obstacle avoidance probe: is the point ahead blocked?
+function blockedAt(x, z) {
+  for (const c of colliders) {
+    if (x > c.x - c.hw - 0.5 && x < c.x + c.hw + 0.5 &&
+        z > c.z - c.hd - 0.5 && z < c.z + c.hd + 0.5) return true;
+  }
+  return false;
+}
+
+function updateZombies(dt, elapsed) {
+  for (let i = zombies.length - 1; i >= 0; i--) {
+    const rec = zombies[i];
+
+    // --- death animation: topple over and sink, then remove ---
+    if (rec.dying) {
+      rec.dieT += dt;
+      const p = Math.min(rec.dieT / 0.8, 1);
+      rec.group.rotation.x = -p * Math.PI/2;         // fall backwards
+      rec.group.position.y = -p * 0.6;               // sink into ground
+      if (rec.dieT > 1.6) removeZombie(rec);
+      continue;
+    }
+
+    const g = rec.group;
+    const dx = player.pos.x - g.position.x;
+    const dz = player.pos.z - g.position.z;
+    const dist = Math.hypot(dx, dz);
+
+    // --- attack on contact ---
+    if (dist < ZOMBIE_BASE.attackRange + 0.4) {
+      rec.attackTimer -= dt;
+      if (rec.attackTimer <= 0) {
+        rec.attackTimer = ZOMBIE_BASE.attackCd;
+        damagePlayer(rec.damage);
+      }
+      // face the player while attacking
+      g.rotation.y = Math.atan2(dx, dz);
+      continue;
+    }
+
+    // --- chase: steer toward player with simple avoidance ---
+    let dirX = dx / dist, dirZ = dz / dist;
+    const step = rec.speed * dt;
+    const aheadX = g.position.x + dirX * 1.2;
+    const aheadZ = g.position.z + dirZ * 1.2;
+    if (blockedAt(aheadX, aheadZ)) {
+      // try sliding along the two perpendicular directions, pick the clearer one
+      const alt1X = -dirZ, alt1Z = dirX;
+      const alt2X =  dirZ, alt2Z = -dirX;
+      const b1 = blockedAt(g.position.x + alt1X*1.2, g.position.z + alt1Z*1.2);
+      const b2 = blockedAt(g.position.x + alt2X*1.2, g.position.z + alt2Z*1.2);
+      if (!b1 && b2) { dirX = alt1X; dirZ = alt1Z; }
+      else if (!b2 && b1) { dirX = alt2X; dirZ = alt2Z; }
+      else { dirX = alt1X; dirZ = alt1Z; }            // both blocked: drift one way
+    }
+
+    let nx = g.position.x + dirX * step;
+    let nz = g.position.z + dirZ * step;
+    // soft separation from other zombies (cheap O(n) push, n is small)
+    for (const other of zombies) {
+      if (other === rec || other.dying) continue;
+      const ox = nx - other.group.position.x, oz = nz - other.group.position.z;
+      const d2 = ox*ox + oz*oz;
+      if (d2 < 0.81 && d2 > 1e-6) {                   // < 0.9m apart
+        const d = Math.sqrt(d2), push = (0.9 - d) * 0.5 / d;
+        nx += ox * push; nz += oz * push;
+      }
+    }
+    g.position.x = Math.max(-ARENA + 1, Math.min(ARENA - 1, nx));
+    g.position.z = Math.max(-ARENA + 1, Math.min(ARENA - 1, nz));
+
+    // face movement direction + walk animation
+    g.rotation.y = Math.atan2(dirX, dirZ);
+    zombieAssets.animateZombie(rec, elapsed, rec.speed);
+  }
+}
+
+/* =====================================================================
+   SECTION 9 — PARTICLES (impact sparks / blood, small pooled system)
+   ===================================================================== */
+const PARTICLE_MAX = 120;
+const particleGeo = new THREE.BoxGeometry(0.06, 0.06, 0.06);
+const bloodMat = new THREE.MeshBasicMaterial({ color: 0x8a0f0f });
+const sparkMat = new THREE.MeshBasicMaterial({ color: 0xffcc66 });
+const particles = [];   // {mesh, vel, life}
+
+function spawnImpact(point, normal, blood = false) {
+  const n = blood ? 5 : 3;
+  for (let i = 0; i < n; i++) {
+    if (particles.length >= PARTICLE_MAX) {
+      const old = particles.shift();
+      scene.remove(old.mesh);
+    }
+    const mesh = new THREE.Mesh(particleGeo, blood ? bloodMat : sparkMat);
+    mesh.position.copy(point);
+    scene.add(mesh);
+    particles.push({
+      mesh,
+      vel: new THREE.Vector3((Math.random()-0.5)*3, Math.random()*3, (Math.random()-0.5)*3),
+      life: 0.5 + Math.random()*0.3,
+    });
+  }
+}
+
+function updateParticles(dt) {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.life -= dt;
+    if (p.life <= 0) { scene.remove(p.mesh); particles.splice(i, 1); continue; }
+    p.vel.y -= 9 * dt;
+    p.mesh.position.addScaledVector(p.vel, dt);
+    p.mesh.rotation.x += dt*6; p.mesh.rotation.y += dt*5;
+  }
+}
+
+/* =====================================================================
+   SECTION 10 — WAVES (spawn scheduling, progression)
+   ===================================================================== */
+let waveNum = 0;
+let toSpawn = 0;              // zombies still queued for this wave
+let spawnTimer = 0;
+let waveBreak = 0;            // countdown between waves
+
+function startWave(n) {
+  waveNum = n;
+  toSpawn = 4 + n * 3;        // wave 1: 7, wave 2: 10, …
+  spawnTimer = 0.5;
+  showBanner('WAVE ' + n);
+  SFX.waveStart();
+  updateHUD();
+}
+
+function updateWaves(dt) {
+  const alive = zombies.filter(z => !z.dying).length;
+
+  if (toSpawn > 0) {
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) {
+      spawnZombie(waveNum);
+      toSpawn--;
+      spawnTimer = Math.max(0.35, 1.4 - waveNum*0.08);   // spawn faster in later waves
+    }
+  } else if (alive === 0) {
+    // wave cleared → short break, then next wave
+    if (waveBreak <= 0) {
+      waveBreak = 3.5;
+      // reward: some ammo + health
+      weapon.reserve += 24;
+      saveWeaponToStore();
+      player.hp = Math.min(player.maxHp, player.hp + 20);
+      updateHUD();
+    }
+    waveBreak -= dt;
+    if (waveBreak <= 0) { waveBreak = 0; startWave(waveNum + 1); }
+  }
+}
+
+/* =====================================================================
+   SECTION 11 — HUD (DOM updates, vignette, banners)
+   ===================================================================== */
+const ui = {
+  hud: document.getElementById('hud'),
+  hpFill: document.getElementById('hp-fill'),
+  hpText: document.getElementById('hp-text'),
+  ammoMag: document.getElementById('ammo-mag'),
+  ammoRes: document.getElementById('ammo-res'),
+  wave: document.getElementById('ui-wave'),
+  zombies: document.getElementById('ui-zombies'),
+  score: document.getElementById('ui-score'),
+  banner: document.getElementById('wave-banner'),
+  vignette: document.getElementById('vignette'),
+  hitmarker: document.getElementById('hitmarker'),
+  toast: document.getElementById('toast'),
+  start: document.getElementById('screen-start'),
+  over: document.getElementById('screen-over'),
+  pause: document.getElementById('screen-pause'),
+  finalStats: document.getElementById('final-stats'),
+  weaponName: document.getElementById('weapon-name'),
+  kills: document.getElementById('ui-kills'),
+  interact: document.getElementById('interact-prompt'),
+  shop: document.getElementById('screen-shop'),
+  shopKills: document.getElementById('shop-kills'),
+  shopList: document.getElementById('shop-list'),
+};
+
+let score = 0, kills = 0;
+let growlTimer = 3;
+let vignetteTime = 0, hitmarkerTime = 0, bannerTime = 0, toastTime = 0;
+
+function updateHUD() {
+  ui.hpFill.style.width = Math.max(0, player.hp) + '%';
+  ui.hpText.textContent = Math.max(0, Math.round(player.hp));
+  ui.ammoMag.textContent = weapon.mag;
+  ui.ammoMag.classList.toggle('low', weapon.mag <= 3);
+  ui.ammoRes.textContent = '/ ' + weapon.reserve;
+  ui.wave.textContent = waveNum;
+  ui.zombies.textContent = toSpawn + zombies.filter(z => !z.dying).length;
+  ui.score.textContent = score;
+  ui.weaponName.textContent = weapon.name;
+  ui.kills.textContent = coins;
+}
+
+function flashVignette() { vignetteTime = 0.5; }
+function showHitmarker(head) { hitmarkerTime = 0.12; ui.hitmarker.style.color = head ? '#ff5252' : '#fff'; }
+function showBanner(text) { ui.banner.textContent = text; bannerTime = 2.2; }
+function showToast(text, color) {
+  ui.toast.textContent = text;
+  ui.toast.style.color = color;
+  toastTime = 1.4;
+}
+
+function updateHUDFx(dt) {
+  // vignette fades out
+  if (vignetteTime > 0) { vignetteTime -= dt; }
+  ui.vignette.style.opacity = Math.max(0, vignetteTime / 0.5) * 0.9;
+  // low-health persistent pulse
+  if (state === 'playing' && player.hp <= 30) {
+    const pulse = 0.25 + 0.15 * Math.sin(performance.now()*0.006);
+    ui.vignette.style.opacity = Math.max(parseFloat(ui.vignette.style.opacity) || 0, pulse);
+  }
+  if (hitmarkerTime > 0) { hitmarkerTime -= dt; ui.hitmarker.style.opacity = hitmarkerTime > 0 ? 1 : 0; }
+  if (bannerTime > 0) { bannerTime -= dt; ui.banner.style.opacity = bannerTime > 0 ? 1 : 0; }
+  ui.toast.style.opacity = toastTime > 0 ? Math.min(1, toastTime / 0.4) : 0;
+  if (toastTime > 0) toastTime -= dt;
+}
+
+/* =====================================================================
+   SECTION 12 — PICKUPS (health & ammo drops)
+   ===================================================================== */
+const pickups = [];                    // {group, type, phase}
+const MAX_PICKUPS = 10;
+const PICKUP_RADIUS_SQ = 1.4 * 1.4;    // collect distance (squared)
+const HEALTH_AMOUNT = 30, AMMO_AMOUNT = 30, RESERVE_CAP = 240;
+const DROP_CHANCE = 0.22;              // per zombie kill
+let pickupTimer = 8;                   // countdown to the next field spawn
+
+// Shared assets for the two pickup types (built once, reused by every drop).
+const pickupAssets = (() => {
+  let inited = false;
+  let baseGeo, crossHGeo, crossVGeo, stripeGeo, topGeo;
+  let healthMat, ammoMat, glowRedMat, glowYellowMat;
+  function init() {
+    if (inited) return; inited = true;
+    baseGeo   = new THREE.BoxGeometry(0.55, 0.35, 0.42);
+    crossHGeo = new THREE.BoxGeometry(0.36, 0.1, 0.1);
+    crossVGeo = new THREE.BoxGeometry(0.1, 0.1, 0.36);
+    stripeGeo = new THREE.BoxGeometry(0.58, 0.09, 0.45);
+    topGeo    = new THREE.BoxGeometry(0.3, 0.12, 0.2);
+    healthMat = new THREE.MeshLambertMaterial({ color: 0xe8e4da });
+    ammoMat   = new THREE.MeshLambertMaterial({ color: 0x46523a });
+    // Unlit "glowing" accents so pickups stay visible in the dark
+    glowRedMat    = new THREE.MeshBasicMaterial({ color: 0xff3333 });
+    glowYellowMat = new THREE.MeshBasicMaterial({ color: 0xffc23d });
+  }
+  function create(type) {
+    init();
+    const g = new THREE.Group();
+    if (type === 'health') {
+      g.add(new THREE.Mesh(baseGeo, healthMat));
+      // red cross on the top face and on the front (+Z) face
+      const chT = new THREE.Mesh(crossHGeo, glowRedMat); chT.position.y = 0.2; g.add(chT);
+      const cvT = new THREE.Mesh(crossVGeo, glowRedMat); cvT.position.y = 0.2; g.add(cvT);
+      const chF = new THREE.Mesh(crossHGeo, glowRedMat); chF.position.z = 0.24; g.add(chF);
+      const cvF = new THREE.Mesh(crossVGeo, glowRedMat); cvF.position.z = 0.24; cvF.rotation.x = Math.PI/2; g.add(cvF);
+    } else {
+      g.add(new THREE.Mesh(baseGeo, ammoMat));
+      const st = new THREE.Mesh(stripeGeo, glowYellowMat); g.add(st);
+      const tp = new THREE.Mesh(topGeo, glowYellowMat); tp.position.y = 0.22; g.add(tp);
+    }
+    return g;
+  }
+  return { create };
+})();
+
+function spawnPickup(type, x, z) {
+  if (pickups.length >= MAX_PICKUPS) return null;
+  const group = pickupAssets.create(type);
+  group.position.set(x, 0.45, z);
+  group.rotation.y = Math.random() * Math.PI * 2;
+  scene.add(group);
+  const p = { group, type, phase: Math.random() * Math.PI * 2 };
+  pickups.push(p);
+  return p;
+}
+
+// Random walkable spot at least minDist from the player (rejection sampling).
+function randomPickupSpot(minDist) {
+  for (let tries = 0; tries < 25; tries++) {
+    const x = (Math.random() * 2 - 1) * (ARENA - 6);
+    const z = (Math.random() * 2 - 1) * (ARENA - 6);
+    if (Math.hypot(x - player.pos.x, z - player.pos.z) < minDist) continue;
+    if (blockedAt(x, z)) continue;
+    return [x, z];
+  }
+  return null;
+}
+
+function collectPickup(p) {
+  if (p.type === 'health') {
+    if (player.hp >= player.maxHp) return false;      // don't waste it at full health
+    player.hp = Math.min(player.maxHp, player.hp + HEALTH_AMOUNT);
+    showToast('+' + HEALTH_AMOUNT + ' HEALTH', '#ef5350');
+    SFX.pickupHealth();
+  } else {
+    if (weapon.reserve >= RESERVE_CAP && weapon.mag >= weapon.magSize) return false;
+    weapon.reserve = Math.min(RESERVE_CAP, weapon.reserve + AMMO_AMOUNT);
+    saveWeaponToStore();
+    showToast('+' + AMMO_AMOUNT + ' AMMO', '#ffc23d');
+    SFX.pickupAmmo();
+  }
+  updateHUD();
+  return true;
+}
+
+function updatePickups(dt, elapsed) {
+  // periodic field spawn so the arena always has something to fight for
+  pickupTimer -= dt;
+  if (pickupTimer <= 0) {
+    pickupTimer = 12 + Math.random() * 8;
+    if (pickups.length < MAX_PICKUPS) {
+      const spot = randomPickupSpot(10);
+      // health is a rare field spawn — ammo keeps the economy flowing
+      if (spot) spawnPickup(Math.random() < 0.25 ? 'health' : 'ammo', spot[0], spot[1]);
+    }
+  }
+  // bob/spin + collect check
+  for (let i = pickups.length - 1; i >= 0; i--) {
+    const p = pickups[i];
+    p.group.position.y = 0.45 + Math.sin(elapsed * 2 + p.phase) * 0.08;
+    p.group.rotation.y += dt * 1.5;
+    const dx = p.group.position.x - player.pos.x;
+    const dz = p.group.position.z - player.pos.z;
+    if (dx * dx + dz * dz < PICKUP_RADIUS_SQ && collectPickup(p)) {
+      scene.remove(p.group);
+      pickups.splice(i, 1);
+    }
+  }
+}
+
+function clearPickups() {
+  for (const p of pickups) scene.remove(p.group);
+  pickups.length = 0;
+  pickupTimer = 8;
+}
+
+/* =====================================================================
+   SECTION 12b — WEAPON DISTRIBUTOR (kiosk in the arena + shop UI)
+   Weapons are unlocked by SPENDING kills (coins). Walk up and press E.
+   ===================================================================== */
+// Trees/crates placement is partly random each load, so the kiosk spot is
+// resolved at runtime: first candidate clear of every collider wins.
+function kioskSpotClear(x, z) {
+  if (Math.hypot(x, z) < 6) return false;          // keep the spawn point open
+  for (const c of colliders) {
+    if (x > c.x - c.hw - 1.0 && x < c.x + c.hw + 1.0 &&
+        z > c.z - c.hd - 1.0 && z < c.z + c.hd + 1.0) return false;
+  }
+  return true;
+}
+
+const kiosk = (() => {
+  const CANDIDATES = [[7,-10], [-7,-9], [10,7], [-11,5], [0,-13], [13,-3], [-4,13]];
+  let spot = CANDIDATES[0];
+  for (const [x, z] of CANDIDATES) { if (kioskSpotClear(x, z)) { spot = [x, z]; break; } }
+  const [kx, kz] = spot;
+
+  const grp = new THREE.Group();
+  grp.position.set(kx, 0, kz);
+  grp.rotation.y = Math.atan2(-kx, -kz);      // screen faces the arena centre (and the spawn)
+
+  // pedestal + body
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.3, 0.7),
+    new THREE.MeshLambertMaterial({ color: 0x262a31 }));
+  body.position.y = 1.15; grp.add(body);
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.16, 0.9),
+    new THREE.MeshLambertMaterial({ color: 0x1b1e23 }));
+  base.position.y = 0.08; grp.add(base);
+
+  // glowing screen with text (procedural canvas, unlit so it reads in the dark)
+  const c = document.createElement('canvas'); c.width = 256; c.height = 160;
+  const g2 = c.getContext('2d');
+  g2.fillStyle = '#04141c'; g2.fillRect(0, 0, 256, 160);
+  g2.strokeStyle = '#4dd0e1'; g2.lineWidth = 4; g2.strokeRect(6, 6, 244, 148);
+  g2.fillStyle = '#4dd0e1'; g2.font = 'bold 26px monospace'; g2.textAlign = 'center';
+  g2.fillText('WEAPON', 128, 52);
+  g2.fillText('DISTRIBUTOR', 128, 84);
+  g2.fillStyle = '#ffc23d'; g2.font = 'bold 17px monospace';
+  g2.fillText('[E] TRADE KILLS', 128, 126);
+  const screenTex = new THREE.CanvasTexture(c);
+  screenTex.colorSpace = THREE.SRGBColorSpace;
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 0.85),
+    new THREE.MeshBasicMaterial({ map: screenTex }));
+  screen.position.set(0, 1.62, 0.36); grp.add(screen);
+
+  // orange side trims + antenna + blinking beacon
+  const trimMat = new THREE.MeshBasicMaterial({ color: 0xff7043 });
+  const trimL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.1, 0.05), trimMat);
+  trimL.position.set(-0.82, 1.15, 0.33); grp.add(trimL);
+  const trimR = trimL.clone(); trimR.position.x = 0.82; grp.add(trimR);
+  const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.9, 5),
+    new THREE.MeshLambertMaterial({ color: 0x3c4048 }));
+  antenna.position.set(0.6, 2.75, 0); grp.add(antenna);
+  const beacon = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: flashTex, color: 0xff5252, blending: THREE.AdditiveBlending,
+    depthWrite: false, transparent: true,
+  }));
+  beacon.position.set(0.6, 3.25, 0); beacon.scale.set(0.5, 0.5, 1);
+  grp.add(beacon);
+
+  scene.add(grp);
+  solidMeshes.push(body);
+  colliders.push({ x: kx, z: kz, hw: 0.95, hd: 0.55 });
+  return { x: kx, z: kz, beacon };
+})();
+
+// --- shop UI ---
+function renderShop() {
+  ui.shopKills.innerHTML = 'KILLS AVAILABLE: <b>' + coins + '</b>';
+  ui.shopList.innerHTML = '';
+  for (const id of WEAPON_ORDER) {
+    const d = WEAPON_DEFS[id];
+    const card = document.createElement('div');
+    card.className = 'shop-card' + (id === curWeapon ? ' equipped' : '');
+    const dmg = d.pellets > 1 ? `${d.damage}×${d.pellets}` : String(d.damage);
+    const rof = Math.round(1 / d.fireRate);
+    const stats = `DMG ${dmg} &nbsp;·&nbsp; ${rof}/s<br>mag ${d.magSize} &nbsp;·&nbsp; ${d.auto ? 'AUTO' : 'SEMI'}`;
+    let action;
+    if (!unlocked[id]) {
+      const afford = coins >= d.price;
+      action = `<button data-buy="${id}" ${afford ? '' : 'disabled'}>BUY — ${d.price} KILLS</button>`;
+    } else if (id === curWeapon) {
+      action = `<span class="owned-tag">EQUIPPED</span>`;
+    } else {
+      action = `<button data-equip="${id}">EQUIP</button>`;
+    }
+    card.innerHTML =
+      `<div class="shop-name">${d.name}</div>` +
+      `<div class="shop-stats">${stats}</div>` +
+      `<div class="shop-action">${action}</div>`;
+    ui.shopList.appendChild(card);
+  }
+}
+
+function buyWeapon(id) {
+  const d = WEAPON_DEFS[id];
+  if (!d || unlocked[id] || coins < d.price) return false;
+  coins -= d.price;
+  unlocked[id] = true;
+  ammoStore[id] = { mag:d.magSize, reserve:d.startReserve };   // fresh, full mags
+  SFX.purchase();
+  switchWeapon(id);                                            // auto-equip
+  renderShop();
+  updateHUD();
+  return true;
+}
+
+function openShop() {
+  if (state !== 'playing') return;
+  state = 'shop';
+  firing = false;
+  document.exitPointerLock();          // free the mouse for the shop buttons
+  renderShop();
+  ui.shop.classList.remove('hidden');
+}
+
+function closeShop() {
+  if (state !== 'shop') return;
+  ui.shop.classList.add('hidden');
+  state = 'playing';
+  const p = renderer.domElement.requestPointerLock();
+  if (p && p.catch) p.catch(() => {}); // denied (cooldown): pointerlockerror re-pauses
+}
+
+function tryOpenShop() {
+  if (!kiosk) return;
+  if (Math.hypot(player.pos.x - kiosk.x, player.pos.z - kiosk.z) < 2.8) openShop();
+}
+
+document.getElementById('btn-shop-close').addEventListener('click', closeShop);
+ui.shopList.addEventListener('click', e => {
+  const buy = e.target.closest('[data-buy]');
+  const eq  = e.target.closest('[data-equip]');
+  if (buy) buyWeapon(buy.dataset.buy);
+  else if (eq) { if (switchWeapon(eq.dataset.equip)) renderShop(); }
+});
+
+// Prompt visibility + beacon pulse — called every frame from the loop.
+function updateKioskPrompt() {
+  const near = state === 'playing' && kiosk &&
+    Math.hypot(player.pos.x - kiosk.x, player.pos.z - kiosk.z) < 2.8;
+  ui.interact.classList.toggle('hidden', !near);
+  if (kiosk) {
+    kiosk.beacon.material.opacity = 0.45 + 0.35 * Math.sin(performance.now() * 0.004);
+  }
+}
+
+/* =====================================================================
+   SECTION 13 — GAME STATE & LOOP
+   ===================================================================== */
+let state = 'menu';           // 'menu' | 'playing' | 'paused' | 'over'
+const clock = new THREE.Clock();
+
+function startGame() {
+  // reset player & weapon
+  player.pos.set(0, 0, 0);
+  player.vel.set(0, 0, 0);
+  player.hp = player.maxHp;
+  yaw = 0; pitch = 0;
+  resetWeaponSystem();   // full mags on every gun, rifle only, coins = 0
+  document.getElementById('reload-hint').textContent = '';
+  score = 0; kills = 0;
+  ui.shop.classList.add('hidden');
+  // clear zombies & particles & pickups
+  for (const z of [...zombies]) removeZombie(z);
+  for (const p of particles) scene.remove(p.mesh);
+  particles.length = 0;
+  zombieHitMeshes.length = 0;
+  clearPickups();
+  // UI
+  ui.start.classList.add('hidden');
+  ui.over.classList.add('hidden');
+  ui.pause.classList.add('hidden');
+  ui.hud.style.display = 'block';
+  state = 'playing';
+  startWave(1);
+  const p = renderer.domElement.requestPointerLock();
+  if (p && p.catch) p.catch(() => {});   // headless/iframe: pointer lock may be denied
+}
+
+function gameOver() {
+  state = 'over';
+  firing = false;
+  document.exitPointerLock();
+  ui.hud.style.display = 'none';
+  ui.pause.classList.add('hidden');
+  ui.shop.classList.add('hidden');
+  ui.finalStats.innerHTML =
+    `Score: <b>${score}</b> &nbsp;·&nbsp; Kills: <b>${kills}</b> &nbsp;·&nbsp; Wave reached: <b>${waveNum}</b>`;
+  ui.over.classList.remove('hidden');
+}
+
+// --- Pause / resume (ESC releases the pointer lock; we must be able to rejoin) ---
+function pauseGame() {
+  if (state !== 'playing') return;
+  state = 'paused';
+  firing = false;
+  ui.pause.classList.remove('hidden');
+}
+
+function resumeGame() {
+  if (state !== 'paused') return;
+  ui.pause.classList.add('hidden');
+  state = 'playing';
+  const p = renderer.domElement.requestPointerLock();
+  if (p && p.catch) p.catch(() => {});   // denied (ESC cooldown): pointerlockerror re-pauses
+}
+
+document.getElementById('btn-resume').addEventListener('click', resumeGame);
+ui.pause.addEventListener('click', resumeGame);   // click anywhere on the overlay
+
+document.getElementById('btn-start').addEventListener('click', () => { SFX.init(); startGame(); });
+document.getElementById('btn-restart').addEventListener('click', () => { SFX.init(); startGame(); });
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);   // clamp to avoid tunneling on tab-switch
+  const elapsed = clock.elapsedTime;
+
+  if (state === 'playing') {
+    updatePlayer(dt);
+    updateWeapon(dt);
+    updateZombies(dt, elapsed);
+    updateWaves(dt);
+    updatePickups(dt, elapsed);
+    // ambient zombie growls
+    growlTimer -= dt;
+    if (growlTimer <= 0) {
+      growlTimer = 2.5 + Math.random() * 4;
+      if (zombies.some(z => !z.dying)) SFX.growl();
+    }
+  }
+  GraphicsFX.update(dt, elapsed);   // lamp flicker, mist drift, cone sync (all states)
+  DetailFX.update(dt, elapsed);     // ember mote pulse/drift (all states)
+  updateParticles(dt);
+  updateHUDFx(dt);
+  updateKioskPrompt();              // distributor prompt + beacon pulse
+  renderer.render(scene, camera);
+}
+
+// Idle camera drift on the menu so the world is visible behind the title
+function menuDrift() {
+  if (state === 'menu') {
+    const t = performance.now() * 0.0001;
+    camera.position.set(Math.sin(t)*8, 3, Math.cos(t)*8);
+    camera.lookAt(0, 1.5, 0);
+  }
+}
+const _origAnimate = animate;
+animate = function () { menuDrift(); _origAnimate(); };
+animate();
+
+// --- Debug hook (only with ?debug in URL): lets automated tests poke internals ---
+if (location.search.includes('debug')) {
+  window.__game = {
+    get state() { return state; },
+    player, weapon, zombies, camera, scene,
+    shoot, tryReload, damageZombie, damagePlayer, spawnZombie, startWave,
+    updatePlayer, updateWeapon, updateZombies, updateWaves, updateParticles, updateHUDFx,
+    pauseGame, resumeGame, spawnPickup, clearPickups, pickups, updatePickups,
+    switchWeapon, unlocked, ammoStore, WEAPON_DEFS, WEAPON_ORDER,
+    resetWeaponSystem, openShop, closeShop, buyWeapon, renderShop, kiosk,
+    updateKioskPrompt, tryOpenShop,
+    get coins() { return coins; },
+    addCoins(n) { coins += n; },
+    get score() { return score; },
+    setScore(v) { score = v; },
+    setView(y, p) { yaw = y; pitch = p; },
+  };
+}
+
+</script>
+</body>
+</html>
